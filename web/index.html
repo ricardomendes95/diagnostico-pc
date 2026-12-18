@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.png">
+<title>Diagnóstico PC</title>
+<style id="app-css">
+:root{
+  --bg:#f6f6f9; --card:#fff; --ink:#16161d; --muted:#6b6b7b; --line:#e7e7ee;
+  --accent:#4f46e5; --accent-soft:#eef0ff;
+  --ok:#16a34a; --ok-soft:#e8f7ee; --warn:#d97706; --warn-soft:#fff4e0; --bad:#dc2626; --bad-soft:#fdecec;
+  --hw:#7c3aed; --sw:#0e7490; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+button{font:inherit;cursor:pointer}
+header.top{display:flex;align-items:center;gap:14px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.brand{font-weight:700;font-size:17px}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs button{border:0;background:transparent;padding:8px 14px;border-radius:9px;color:var(--muted);font-weight:600}
+nav.tabs button.on{background:var(--accent-soft);color:var(--accent)}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--ok-soft);color:var(--ok)}
+.badge.no{background:var(--bad-soft);color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:28px}
+section.page{display:none}
+section.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px}
+.eyebrow{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:4px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 4px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.btn{border:0;border-radius:10px;padding:10px 18px;background:var(--accent);color:#fff;font-weight:600}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.btn.danger{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:820px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+.stat b{display:block;font-size:22px;letter-spacing:-.01em}
+.stat span{font-size:12.5px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.hw{background:#f3eefe;color:var(--hw)}
+.pill.sw{background:#e6f6f9;color:var(--sw)}
+.pill.mix{background:#f1f1f4;color:#55556a}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.bar{height:8px;border-radius:99px;background:#ececf2;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.bar.ok i{background:var(--ok)} .bar.warn i{background:var(--warn)} .bar.bad i{background:var(--bad)}
+/* hero */
+.hero{text-align:center;padding:34px 24px}
+.face{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:30px;color:#fff}
+.face.ok{background:var(--ok)} .face.warn{background:var(--warn)} .face.bad{background:var(--bad)}
+.meters{display:flex;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+/* start */
+.start{text-align:center;padding:56px 24px}
+.start .big{font-size:17px;padding:14px 30px}
+.steps{list-style:none;padding:0;margin:22px auto 0;max-width:420px;text-align:left}
+.steps li{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--muted)}
+.steps li.done{color:var(--ink)}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid #d4d4de;flex:none;display:grid;place-items:center;font-size:11px;color:#fff}
+li.done .dot{background:var(--ok);border-color:var(--ok)}
+li.run .dot{border-color:var(--accent);border-top-color:transparent;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+/* findings */
+.finding{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.finding:first-child{border-top:0}
+.finding .lv{width:6px;border-radius:6px;flex:none}
+.lv.bad{background:var(--bad)} .lv.warn{background:var(--warn)} .lv.ok{background:var(--ok)}
+.finding h4{margin:0 0 2px;font-size:14.5px}
+.finding p{margin:0;font-size:13.5px;color:var(--muted)}
+/* chart */
+.chart{display:grid;grid-template-columns:repeat(30,1fr);gap:4px;align-items:end;height:74px;margin:14px 0 4px}
+.chart .d{border-radius:4px;background:#ececf2;min-height:8px;position:relative}
+.chart .d.normal{background:#a5b4fc}.chart .d.abrupt{background:var(--warn)}.chart .d.button{background:#f59e0b}.chart .d.bsod{background:var(--bad)}
+.chart-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;text-transform:uppercase;letter-spacing:.05em}
+td.num,th.num{text-align:right;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.disk{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.disk:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.out{white-space:pre-wrap;background:#f4f4f8;border-radius:8px;padding:10px;font:12px/1.45 Consolas,monospace;max-height:220px;overflow:auto;margin:6px 0 0}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.res-line{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.res-line:first-child{border-top:0}
+.tool{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);text-align:left}
+.tool:hover{border-color:var(--accent)}
+.tool b{display:block;margin-bottom:2px}
+.tool span{font-size:13px;color:var(--muted)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.check input{margin-top:4px}
+textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.notice{background:var(--warn-soft);color:#8a4b00;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:16px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16161d;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+details.more{margin-top:14px}
+details.more>summary,details.finding>summary,details.part>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details.more>summary{color:var(--accent);font-weight:600;font-size:13.5px}
+details.more>summary::before{content:"▸ ";}
+details.more[open]>summary::before{content:"▾ ";}
+.more-body{padding:10px 0 4px}
+details.finding{display:block;padding:0;border-top:1px solid var(--line)}
+details.finding:first-child{border-top:0}
+details.finding>summary{display:flex;gap:12px;padding:12px 0}
+details.finding>summary:hover h4{color:var(--accent)}
+details.finding .lv{width:6px;border-radius:6px;flex:none}
+details.finding h4{margin:0 0 2px;font-size:14.5px}
+details.finding summary p{margin:0;font-size:13.5px;color:var(--muted)}
+details.finding .more-body{padding:0 0 14px 18px}
+.fside{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chev{color:var(--muted);font-size:18px;line-height:1;transition:transform .15s;display:inline-block}
+details[open]>summary .chev{transform:rotate(90deg)}
+details.part{border-top:1px solid var(--line)}
+details.part:first-child{border-top:0}
+details.part>summary{display:grid;grid-template-columns:190px 1fr auto 18px;gap:12px;align-items:start;padding:11px 4px;font-size:14px}
+details.part .more-body{padding:0 4px 14px}
+h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 6px}
+ol.fix{margin:0;padding-left:20px;font-size:14px}
+ol.fix li{margin:3px 0}
+.btn.sm{padding:6px 12px;font-size:13px}
+.face.sm{width:40px;height:40px;font-size:20px;margin:0;flex:none}
+.res-head{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.res-head h3{margin:0}
+.mono{font-family:Consolas,monospace;font-size:12.5px}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.logo img{width:34px;height:34px;border-radius:10px}
+.logo{background:none}
+@media (max-width:820px){details.part>summary{grid-template-columns:1fr auto 18px}details.part>summary .muted{grid-column:1/-1;grid-row:2}}
+.report-head{display:none}
+body.report header.top,body.report .no-print{display:none!important}
+body.report .report-head{display:block}
+@media print{
+  header.top,.no-print{display:none!important}
+  .report-head{display:block}
+  body{background:#fff}
+  .card{break-inside:avoid;border-color:#ddd}
+  main{padding:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><img src="/icon.png" alt=""></div>
+  <div class="brand">Diagnóstico PC<small id="pcname">—</small></div>
+  <span id="adm" class="badge">…</span>
+  <nav class="tabs">
+    <button data-tab="diag" class="on">Diagnóstico</button>
+    <button data-tab="clean">Limpeza</button>
+    <button data-tab="tests">Testes</button>
+    <button data-tab="net">Rede</button>
+    <button data-tab="fix">Reparos</button>
+    <button data-tab="sys">Sistema</button>
+    <button data-tab="tools">Ferramentas</button>
+  </nav>
+</header>
+
+<main>
+  <div id="noadmin" class="notice" style="display:none">O programa está rodando sem privilégios de administrador. Feche e abra de novo aceitando o pedido do Windows para ter o diagnóstico completo (SMART dos discos, limpeza e rede).</div>
+
+  <!-- ============ DIAGNÓSTICO ============ -->
+  <section class="page on" id="p-diag">
+    <div id="def-notice" class="notice" style="display:none"></div>
+    <div class="card start" id="d-start">
+      <div class="eyebrow">Análise completa</div>
+      <h1>Hardware ou software?</h1>
+      <p class="muted">Lê discos, memória, processador, vídeo, bateria e os registros do Windows dos últimos 30 dias, e aponta onde está o problema.</p>
+      <button class="btn big" id="d-run">Analisar este computador</button>
+      <ul class="steps" id="d-steps" style="display:none"></ul>
+    </div>
+    <div id="d-report" style="display:none"></div>
+  </section>
+
+  <!-- ============ LIMPEZA ============ -->
+  <section class="page" id="p-clean">
+    <div class="card">
+      <div class="eyebrow">Limpeza</div>
+      <h2>Arquivos temporários e caches</h2>
+      <p class="muted">Arquivos em uso são pulados automaticamente. Feche os navegadores antes de limpar o cache deles.</p>
+      <table id="c-table">
+        <thead><tr><th style="width:34px"><input type="checkbox" id="c-all"></th><th>Item</th><th class="num">Arquivos</th><th class="num">Tamanho</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost" id="c-scan">Analisar de novo</button>
+        <button class="btn" id="c-run">Limpar selecionados</button>
+        <span id="c-total" class="muted"></span>
+      </div>
+      <div id="c-result" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ============ TESTES ============ -->
+  <section class="page" id="p-tests">
+    <div id="t-interrupted" class="notice" style="display:none"></div>
+    <div class="card" id="m-box">
+      <div class="eyebrow">Teste de memória RAM</div>
+      <h2>A memória está funcionando perfeitamente?</h2>
+      <p class="muted">Escreve e confere padrões em quase toda a memória livre, sem reiniciar. Feche os programas antes para testar mais memória.</p>
+      <label class="check"><input type="radio" name="m-mode" value="quick" checked><span><b>Rápido</b> — 1 passada (1 a 3 minutos)</span></label>
+      <label class="check"><input type="radio" name="m-mode" value="full"><span><b>Completo</b> — 3 passadas (mais chance de pegar erro intermitente)</span></label>
+      <div class="row" style="margin-top:12px"><button class="btn job-start" id="m-start">Testar memória</button><button class="btn ghost job-cancel" style="display:none">Cancelar</button><span class="muted small job-phase"></span></div>
+      <div class="bar" style="display:none"><i class="job-prog" style="width:0"></i></div>
+      <div class="job-out" style="margin-top:16px"></div>
+    </div>
+    <div class="card" id="e-box">
+      <div class="eyebrow">Teste de energia e temperatura</div>
+      <h2>Fonte, carregador e refrigeração aguentam carga máxima?</h2>
+      <p class="muted">Mede em repouso, coloca o processador em 100% e acompanha desempenho, temperatura e, em notebook, carregador e bateria. Se o PC desligar durante o teste, o aviso aparece quando abrir o programa de novo.</p>
+      <label class="check"><input type="radio" name="e-mode" value="quick" checked><span><b>Rápido</b> — 1 minuto de carga (cerca de 2 minutos no total)</span></label>
+      <label class="check"><input type="radio" name="e-mode" value="full"><span><b>Completo</b> — 5 minutos de carga (pega aquecimento e fonte fraca)</span></label>
+      <p class="muted small" id="e-sensors"></p>
+      <p class="muted small">Notebook: rode com o carregador ligado para testar o carregador, e desligado para medir a autonomia da bateria.</p>
+      <div class="row" style="margin-top:12px"><button class="btn job-start" id="e-start">Testar energia</button><button class="btn ghost job-cancel" style="display:none">Cancelar</button><span class="muted small job-phase"></span></div>
+      <div class="bar" style="display:none"><i class="job-prog" style="width:0"></i></div>
+      <div class="job-out" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ============ REDE ============ -->
+  <section class="page" id="p-net">
+    <div class="card">
+      <div class="eyebrow">Teste de conexão</div>
+      <h2>Onde a internet está parando?</h2>
+      <p class="muted">Testa em camadas: placa de rede, roteador, internet, DNS e HTTPS.</p>
+      <button class="btn" id="n-test">Testar conexão</button>
+      <div id="n-test-out" style="margin-top:16px"></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="eyebrow">Limpeza de rede</div>
+        <h3>Limpar caches de rede</h3>
+        <p class="muted small">DNS, ARP, NetBIOS e cache de destinos. Resolve sites que não abrem e nomes errados.</p>
+        <label class="check"><input type="checkbox" id="n-renew" checked><span>Renovar IP (desconecta por alguns segundos)</span></label>
+        <button class="btn" id="n-flush" style="margin-top:10px">Limpar rede</button>
+        <div id="n-flush-out" style="margin-top:14px"></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Reset de rede</div>
+        <h3>Resetar a pilha de rede</h3>
+        <p class="muted small">Winsock, TCP/IP v4 e v6, proxy do sistema e caches. Exige reiniciar o computador depois.</p>
+        <label class="check"><input type="checkbox" id="n-adapters"><span>Reiniciar os adaptadores de rede</span></label>
+        <label class="check"><input type="checkbox" id="n-firewall"><span>Restaurar o Firewall do Windows ao padrão (apaga regras personalizadas)</span></label>
+        <button class="btn danger" id="n-reset" style="margin-top:10px">Resetar rede</button>
+        <div id="n-reset-out" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REPAROS ============ -->
+  <section class="page" id="p-fix">
+    <div class="card">
+      <div class="eyebrow">Notificações de sites</div>
+      <h2>Propaganda pulando no canto da tela?</h2>
+      <p class="muted">Quase sempre são sites que receberam permissão de notificação no navegador. Remove essas permissões em todos os navegadores e usuários deste computador (Chrome, Edge, Brave, Opera, Vivaldi e Firefox). Os navegadores do cliente são fechados.</p>
+      <label class="check"><input type="checkbox" id="f-nblock" checked><span>Bloquear novos pedidos de notificação</span></label>
+      <button class="btn" id="f-notif" style="margin-top:10px">Remover notificações</button>
+      <div id="f-notif-out" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Adware e sequestradores</div>
+      <h2>Limpar adware, extensões e programas indesejados</h2>
+      <p class="muted">Procura políticas que dizem "gerenciado pela organização", extensões fora da loja, tarefas e inicializações suspeitas, atalhos com site embutido, proxy, arquivo hosts, gatilhos WMI, exclusões do antivírus e programas conhecidos como adware. Nada é apagado de vez: vai para <code>C:\ProgramData\DiagnosticoPC\Quarentena</code>, e o relatório fica na pasta Laudos.</p>
+      <button class="btn" id="a-scan">Analisar</button>
+      <div id="a-out" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Reparos rápidos</div>
+      <h2>Um clique para os problemas de sempre</h2>
+      <div class="grid g3" id="f-grid"></div>
+      <div id="f-out" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ============ SISTEMA ============ -->
+  <section class="page" id="p-sys">
+    <div class="grid g2">
+      <div class="card">
+        <div class="eyebrow">Licença</div>
+        <h3>Windows e Office ativados?</h3>
+        <p class="muted small">Edição, ativação, chave instalada e chave original gravada na BIOS (OEM).</p>
+        <button class="btn sm" data-sys="license">Mostrar</button>
+        <div id="s-license" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">BitLocker</div>
+        <h3>Disco criptografado?</h3>
+        <p class="muted small">Estado de cada unidade e a chave de recuperação (anote antes de formatar, trocar placa-mãe ou atualizar a BIOS).</p>
+        <button class="btn sm" data-sys="bitlocker">Mostrar</button>
+        <div id="s-bitlocker" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Wi-Fi</div>
+      <h3>Redes salvas e senhas</h3>
+      <button class="btn sm" data-sys="wifi">Mostrar</button>
+      <div id="s-wifi" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Telas azuis</div>
+      <h3>Por que o computador travou com tela azul?</h3>
+      <p class="muted small">Lê os arquivos de despejo (minidumps) do Windows: código do erro, o que costuma causar e o driver mais provável.</p>
+      <div class="row"><button class="btn sm" data-sys="bsod">Analisar</button><button class="btn sm ghost" data-tool="bluescreenview">Abrir BlueScreenView</button></div>
+      <div id="s-bsod" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Programas</div>
+      <h3>Programas instalados</h3>
+      <div class="row"><button class="btn sm" data-sys="programs">Mostrar</button><button class="btn sm ghost" data-tool="bcu">Desinstalar em massa (BCUninstaller)</button></div>
+      <div id="s-programs" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Drivers</div>
+      <h3>Backup e restauração de drivers</h3>
+      <p class="muted small">Salva os drivers de terceiros na pasta Laudos (ao lado do executável) antes de formatar; depois da formatação, instala de volta com um clique.</p>
+      <div class="row"><button class="btn sm" id="dr-backup">Fazer backup dos drivers</button><button class="btn sm ghost" id="dr-list">Restaurar um backup…</button></div>
+      <div id="s-drivers" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ FERRAMENTAS ============ -->
+  <section class="page" id="p-tools">
+    <div class="card">
+      <div class="eyebrow">Reparo do Windows</div>
+      <h2>Verificações e reparos</h2>
+      <p class="muted">Abrem numa janela própria para você acompanhar.</p>
+      <div class="grid g3" id="t-repair"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Embutidas</div>
+      <h2>Ferramentas de terceiros</h2>
+      <p class="muted">Vão dentro do DiagnosticoPC; abrem sem instalar nada.</p>
+      <div class="grid g3" id="t-third"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Atalhos</div>
+      <h2>Ferramentas do Windows</h2>
+      <div class="grid g3" id="t-short"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, body) {
+  const r = await fetch(path, {method:'POST', headers:{'X-Token':T,'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3500); }
+const fmtBytes = b => { if (!b) return '0 B'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return b.toFixed(i ? 1 : 0).replace('.', ',') + ' ' + u[i]; };
+const fmtGB = g => g == null ? '—' : (g >= 1000 ? (g/1024).toFixed(g >= 10240 ? 0 : 1).replace('.', ',') + ' TB' : Math.round(g) + ' GB');
+const fmtDate = d => d ? d.split('-').reverse().join('/') : '—';
+const fmtDur = m => { if (m == null) return '—'; const h = Math.floor(m/60), mm = m % 60; return h ? `${h} h ${mm} min` : `${mm} min`; };
+const plural = (n, s, p) => `${n} ${n === 1 ? s : (p || s + 's')}`;
+
+// mantém o programa vivo enquanto a janela estiver aberta
+setInterval(() => api('/api/ping').catch(() => {}), 10000);
+api('/api/ping').catch(() => {});
+addEventListener('pagehide', () => navigator.sendBeacon('/api/bye?t=' + T));
+
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + b.dataset.tab));
+  if (b.dataset.tab === 'clean' && !cleanLoaded) cleanScan();
+});
+
+let INFO = {};
+api('/api/info').then(i => {
+  INFO = i;
+  $('#pcname').textContent = i.computer;
+  $('#adm').textContent = i.admin ? 'Administrador' : 'Sem administrador';
+  $('#adm').classList.toggle('no', !i.admin);
+  $('#noadmin').style.display = i.admin ? 'none' : 'block';
+  showInterrupted(i.interruptedPowerTest);
+  const st = sensorStatus();
+  $('#e-sensors').innerHTML = `${st.html} <button class="btn ghost sm" onclick="refreshInfo()">Verificar de novo</button>`;
+});
+
+/* =================== DEFENDER (falso positivo) =================== */
+async function defenderCheck() {
+  let res;
+  try { res = await api('/api/defender/status'); }
+  catch { return; }
+  if (res.excluded) return;
+  const el = $('#def-notice');
+  el.innerHTML = `
+    <b>O Windows Defender pode remover este programa</b>
+    <p style="margin:6px 0 0">Este executável não é assinado digitalmente, então a análise do Defender pode marcá-lo por engano como ameaça e até apagá-lo. Você pode adicionar uma exceção para ele — isso é uma operação oficial do Windows e <b>sempre</b> passa pelo pedido de administrador (UAC); o programa não contorna o antivírus escondido. A exceção resolve só este computador; a solução definitiva é assinar o executável.</p>
+    <div class="row no-print" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" id="def-add">Adicionar exceção</button>
+      <button class="btn ghost sm" id="def-show">Ver comando</button>
+      <button class="btn ghost sm" id="def-dismiss">Agora não</button>
+    </div>
+    <div id="def-cmd" style="display:none;margin-top:10px">
+      <div class="out">${esc(res.command)}</div>
+      <div class="row no-print" style="margin-top:8px"><button class="btn ghost sm" id="def-copy">Copiar comando</button></div>
+    </div>`;
+  el.style.display = 'block';
+  $('#def-add').onclick = async () => {
+    try { await api('/api/defender/add'); toast('Se você confirmou no UAC, a exceção foi adicionada.'); el.style.display = 'none'; }
+    catch (e) { toast(e.message); }
+  };
+  $('#def-show').onclick = () => { const c = $('#def-cmd'); c.style.display = c.style.display === 'none' ? 'block' : 'none'; };
+  $('#def-copy').onclick = () => copyText(res.command);
+  $('#def-dismiss').onclick = () => { el.style.display = 'none'; };
+}
+defenderCheck();
+
+/* =================== DIAGNÓSTICO =================== */
+const STEPS = ['Lendo sistema e processador','Lendo memória e placa de vídeo','Verificando discos (SMART)','Lendo bateria','Lendo registros de 30 dias','Verificando drivers e segurança','Montando o laudo'];
+let DATA = null, FINDINGS = [];
+
+$('#d-run').onclick = runDiag;
+async function runDiag() {
+  $('#d-report').style.display = 'none';
+  $('#d-start').style.display = '';
+  const ul = $('#d-steps'); ul.style.display = '';
+  ul.innerHTML = STEPS.map(s => `<li><span class="dot"></span>${s}</li>`).join('');
+  $('#d-run').disabled = true; $('#d-run').textContent = 'Analisando o computador…';
+  const lis = [...ul.children]; let i = 0;
+  const tick = () => { lis.forEach((li, k) => { li.className = k < i ? 'done' : (k === i ? 'run' : ''); if (k < i) li.firstChild.textContent = '✓'; }); };
+  tick();
+  const timer = setInterval(() => { if (i < lis.length - 1) { i++; tick(); } }, 2600);
+  try {
+    DATA = await api('/api/diag');
+    const fixName = n => n && n.replace('Zona termica', 'Zona térmica');
+    if (DATA.sensors) DATA.sensors.cpuTempName = fixName(DATA.sensors.cpuTempName);
+    if (DATA.cpu) DATA.cpu.tempSource = fixName(DATA.cpu.tempSource);
+    clearInterval(timer); i = lis.length; tick();
+    renderReport(DATA);
+    $('#d-start').style.display = 'none';
+  } catch (e) {
+    clearInterval(timer);
+    toast('Falha na análise: ' + e.message);
+  } finally {
+    $('#d-run').disabled = false; $('#d-run').textContent = 'Analisar este computador';
+  }
+}
+
+const BSOD = {
+  '0x1A':['MEMORY_MANAGEMENT','hw','quase sempre memória RAM com defeito'],
+  '0x50':['PAGE_FAULT_IN_NONPAGED_AREA','mix','memória RAM ou driver'],
+  '0x124':['WHEA_UNCORRECTABLE_ERROR','hw','erro de hardware (processador, RAM, placa-mãe ou temperatura)'],
+  '0x101':['CLOCK_WATCHDOG_TIMEOUT','hw','processador, placa-mãe ou overclock'],
+  '0x7A':['KERNEL_DATA_INPAGE_ERROR','hw','falha ao ler o disco (disco, cabo ou conector)'],
+  '0x77':['KERNEL_STACK_INPAGE_ERROR','hw','falha ao ler o disco'],
+  '0xF4':['CRITICAL_OBJECT_TERMINATION','mix','disco com falha ou Windows corrompido'],
+  '0xEF':['CRITICAL_PROCESS_DIED','mix','Windows corrompido ou disco com falha'],
+  '0x154':['UNEXPECTED_STORE_EXCEPTION','mix','SSD/disco ou antivírus'],
+  '0x133':['DPC_WATCHDOG_VIOLATION','mix','driver ou firmware do SSD'],
+  '0x116':['VIDEO_TDR_FAILURE','mix','driver ou placa de vídeo'],
+  '0x119':['VIDEO_SCHEDULER_INTERNAL_ERROR','mix','driver ou placa de vídeo'],
+  '0x139':['KERNEL_SECURITY_CHECK_FAILURE','mix','driver, RAM ou Windows corrompido'],
+  '0xA':['IRQL_NOT_LESS_OR_EQUAL','mix','driver ou memória RAM'],
+  '0x19':['BAD_POOL_HEADER','mix','driver ou memória RAM'],
+  '0x9F':['DRIVER_POWER_STATE_FAILURE','sw','driver (geralmente ao suspender ou hibernar)'],
+  '0xD1':['DRIVER_IRQL_NOT_LESS_OR_EQUAL','sw','driver com defeito (rede e vídeo são os mais comuns)'],
+  '0x3B':['SYSTEM_SERVICE_EXCEPTION','sw','driver ou software de sistema'],
+  '0x7E':['SYSTEM_THREAD_EXCEPTION_NOT_HANDLED','sw','driver'],
+  '0x1E':['KMODE_EXCEPTION_NOT_HANDLED','sw','driver'],
+  '0xC2':['BAD_POOL_CALLER','sw','driver'],
+  '0x7B':['INACCESSIBLE_BOOT_DEVICE','mix','disco, modo SATA na BIOS ou driver de armazenamento'],
+};
+const DEV_CODES = {1:'mal configurado',3:'driver corrompido ou memória insuficiente',10:'não consegue iniciar',12:'conflito de recursos',18:'precisa reinstalar o driver',19:'registro corrompido',28:'driver não instalado',31:'driver não funciona',39:'driver corrompido ou ausente',43:'o dispositivo relatou falha',52:'driver sem assinatura digital'};
+
+function analyze(d) {
+  const F = [];
+  const add = (area, kind, level, title, detail, o = {}) => F.push({area, kind, level, title, detail: detail || '', fix: o.fix || [], tech: o.tech || ''});
+  const s = d.system || {}, cpu = d.cpu || {}, mem = d.memory || {}, ev = d.events || {};
+  const lines = (arr, f) => (arr || []).map(f).join('\n');
+  const evText = list => lines(list, e => `[${e.time}] ${e.source ? e.source + ' ' : ''}ID ${e.id ?? ''} ${e.level ? '(' + e.level + ')' : ''}\n${(e.message || '').replace(/\r/g, '')}`).replace(/\n{3,}/g, '\n\n');
+
+  // --- Discos
+  const FIX_DISK = ['Faça backup dos arquivos do cliente imediatamente.', 'Confira os dados SMART completos com o CrystalDiskInfo para ver setores realocados e pendentes.', 'Troque o disco e clone o sistema (ou reinstale o Windows) no novo.'];
+  (d.disks || []).forEach(k => {
+    const nm = `Disco ${k.number} (${k.name})`;
+    const tech = diskTech(k);
+    if (k.health === 'Unhealthy') add('disk','hw','bad', `${nm} com defeito`, 'O próprio disco reporta falha (SMART). Faça backup imediatamente e troque o disco.', {tech, fix: FIX_DISK});
+    else if (k.health === 'Warning') add('disk','hw','bad', `${nm} em estado de alerta`, 'O SMART do disco indica desgaste ou falha começando. Faça backup e planeje a troca.', {tech, fix: FIX_DISK});
+    if (k.wearPct != null && k.wearPct >= 90) add('disk','hw','bad', `${nm} no fim da vida útil (${k.wearPct}% de desgaste)`, 'SSD com a vida útil praticamente esgotada.', {tech, fix: FIX_DISK});
+    else if (k.wearPct != null && k.wearPct >= 70) add('disk','hw','warn', `${nm} bastante desgastado (${k.wearPct}%)`, 'Ainda funciona, mas já consumiu boa parte da vida útil.', {tech, fix: ['Mantenha backup em dia.', 'Planeje a troca nos próximos meses.', 'Verifique se há atualização de firmware do SSD no site do fabricante.']});
+    const unc = (k.readErrorsUncorrected || 0) + (k.writeErrorsUncorrected || 0);
+    if (unc > 0) add('disk','hw','bad', `${nm} com ${unc} erros de leitura/gravação não corrigidos`, 'Indício forte de setores ou células com defeito.', {tech, fix: FIX_DISK});
+    if (k.tempC != null && k.tempC >= 70) add('disk','hw','warn', `${nm} quente (${k.tempC} °C)`, 'Temperatura alta derruba o desempenho e encurta a vida do disco.', {tech, fix: ['Verifique a ventilação do gabinete/notebook e limpe a poeira.', 'Em SSD NVMe, use um dissipador (heatsink) no M.2.', 'Confira se a ventoinha está funcionando.']});
+    if (k.isSystem && k.media === 'HDD') add('disk','hw','warn', 'O Windows está num HD mecânico', 'HD mecânico é a causa mais comum de lentidão. Trocar por SSD resolve.', {tech, fix: ['Ofereça a troca por SSD (SATA ou NVMe, conforme a placa).', 'Clone o disco atual para o SSD (Macrium Reflect, Clonezilla) ou faça instalação limpa.', 'Mantenha o HD como disco de arquivos, se o cliente quiser.']});
+  });
+  if (d.predictFailure) add('disk','hw','bad', 'Disco prevendo falha (SMART)', 'A controladora avisou que um disco deve falhar em breve. Faça backup e troque.', {tech: 'MSStorageDriver_FailurePredictStatus: PredictFailure = True', fix: FIX_DISK});
+  const dTotal = (d.diskEvents || []).reduce((a, e) => a + e.count, 0);
+  if (dTotal > 0) {
+    const top = d.diskEvents.slice(0, 3).map(e => `${e.source} ${e.id} (${e.count}×)`).join(', ');
+    add('disk','hw', dTotal >= 10 ? 'bad' : 'warn', `${plural(dTotal,'erro')} de disco/controladora em 30 dias`, `Registrados pelo Windows: ${top}. Verifique o disco, o cabo SATA ou o conector M.2.`, {
+      tech: 'Resumo por origem:\n' + lines(d.diskEvents, e => `${e.source} ID ${e.id}: ${e.count}× (último ${e.last})`) + '\n\nEventos:\n' + evText(d.diskEventList),
+      fix: ['disk 7 = bloco defeituoso; disk 51/153 e stornvme/storahci 129 = falha de comunicação ou reset da controladora; Ntfs 55 = sistema de arquivos corrompido.', 'Troque o cabo SATA ou reencaixe o SSD M.2 e limpe o conector.', 'Atualize o driver de armazenamento (Intel RST/AMD SATA) e o firmware do SSD.', 'Rode CHKDSK (aba Ferramentas). Se os erros continuarem, troque o disco.']});
+  }
+  (d.volumes || []).forEach(v => {
+    if (!v.sizeGB) return;
+    const pct = v.freeGB / v.sizeGB * 100;
+    const fix = ['Rode a aba Limpeza.', 'Use "Limpar componentes antigos (WinSxS)" e a Limpeza de Disco do Windows (aba Ferramentas).', 'Mova arquivos grandes (vídeos, downloads) para outro disco ou nuvem.', 'Desinstale programas e jogos que o cliente não usa.'];
+    const tech = `Unidade ${v.letter}: ${v.fs} · ${v.freeGB} GB livres de ${v.sizeGB} GB (${pct.toFixed(1)}% livre)`;
+    if (pct < 5 || v.freeGB < 5) add('disk','sw','bad', `Unidade ${v.letter}: quase cheia (${fmtGB(v.freeGB)} livres)`, 'Com o disco cheio o Windows trava, não atualiza e fica lento. Rode a limpeza.', {fix, tech});
+    else if (pct < 12 || v.freeGB < 15) add('disk','sw','warn', `Pouco espaço em ${v.letter}: (${fmtGB(v.freeGB)} livres)`, 'Recomendado manter pelo menos 15% livre.', {fix, tech});
+  });
+
+  // --- Memória
+  const memTech = `Total: ${mem.totalGB} GB · em uso ${mem.usedPct}% · slots ${mem.slotsUsed}/${mem.slotsTotal} · máximo suportado ${mem.maxGB ?? '?'} GB\n` + lines(mem.modules, m => `${m.slot} [${m.bank || ''}]: ${m.sizeGB} GB ${m.type || ''} ${m.formFactor || ''} ${m.speed || '?'} MHz ${m.voltageMV ? m.voltageMV + ' mV' : ''} · ${m.manufacturer || ''} ${m.part || ''} · S/N ${m.serial || '?'}`);
+  if (mem.diagResult && !mem.diagResult.ok) add('mem','hw','bad', 'O teste de memória do Windows encontrou erros', `Último teste em ${fmtDate(mem.diagResult.date)}. Troque ou teste os pentes um por vez.`, {tech: memTech + '\n\n' + (mem.diagResult.message || ''), fix: ['Teste cada pente sozinho (aba Testes ou Diagnóstico de Memória) para achar o defeituoso.', 'Limpe os contatos dos pentes com borracha e troque de slot.', 'Desative XMP/DOCP/overclock de memória na BIOS.', 'Troque o pente com defeito.']});
+  if (mem.totalGB && mem.totalGB < 4) add('mem','hw','bad', `Só ${mem.totalGB} GB de memória RAM`, 'Insuficiente para o Windows atual; o computador vai ficar lento em qualquer tarefa.', {tech: memTech, fix: ['Ofereça upgrade para pelo menos 8 GB (veja "Upgrades possíveis").']});
+  else if (mem.totalGB && mem.totalGB < 7.5) add('mem','hw','warn', `Pouca memória RAM (${mem.totalGB} GB)`, 'Com navegador e programas abertos falta memória e o Windows usa o disco, deixando tudo lento.', {tech: memTech, fix: ['Ofereça upgrade para 8 ou 16 GB.', 'Enquanto isso, reduza os programas da inicialização.']});
+  if (mem.usedPct >= 85) add('mem','sw','warn', `Memória ${mem.usedPct}% ocupada agora`, 'Programas consumindo muita memória: ' + (d.topProcesses || []).slice(0, 3).map(p => `${p.name} (${fmtBytes(p.memMB*1048576)})`).join(', ') + '.', {tech: 'Processos que mais usam memória:\n' + lines(d.topProcesses, p => `${p.name}: ${p.memMB} MB`) + '\n\n' + memTech, fix: ['Feche ou desinstale os programas que mais consomem.', 'Verifique vírus/mineradores se houver processo desconhecido.', 'Reduza abas do navegador e extensões.', 'Se o uso alto for o normal do cliente, ofereça mais memória.']});
+
+  // --- Processador
+  const cpuTech = `Sensor de temperatura: ${cpu.tempSource || 'não disponível'}\n${cpu.name} · ${cpu.cores} núcleos / ${cpu.threads} threads · base ${cpu.maxMHz} MHz · atual ${cpu.currentMHz} MHz · L2 ${cpu.l2KB} KB · L3 ${cpu.l3KB} KB · soquete ${cpu.socket} · virtualização ${cpu.virtualization ? 'ativa' : 'desativada'}\nUso medido: ${cpu.loadPct}% · temperatura ACPI: ${cpu.tempC ?? 'não disponível'}\nEventos de limitação (Kernel-Processor-Power 37): ${cpu.throttleEvents}${cpu.throttleLast?.length ? '\nÚltimos: ' + cpu.throttleLast.join(', ') : ''}`;
+  const FIX_HOT = ['Faça limpeza interna (poeira em ventoinha e dissipador).', 'Troque a pasta térmica (e os thermal pads, em notebook).', 'Confira se a ventoinha gira e acelera sob carga.', 'Rode o teste de energia (aba Testes) para ver se o desempenho cai sob carga.'];
+  if (cpu.tempC != null && cpu.tempC >= 90) add('cpu','hw','bad', `Processador muito quente (${cpu.tempC} °C)`, 'Faça limpeza interna e troca da pasta térmica.', {tech: cpuTech, fix: FIX_HOT});
+  else if (cpu.tempC != null && cpu.tempC >= 80) add('cpu','hw','warn', `Processador quente (${cpu.tempC} °C)`, 'Verifique ventoinha, poeira e pasta térmica.', {tech: cpuTech, fix: FIX_HOT});
+  if (cpu.throttleEvents > 150) add('cpu','hw','warn', `Processador limitado pelo firmware ${cpu.throttleEvents} vezes em 30 dias`, 'Pode ser superaquecimento ou fonte/carregador fraco. Em notebook na bateria isso também acontece por economia de energia.', {tech: cpuTech, fix: [...FIX_HOT, 'Em notebook, confira se o carregador é o original e tem a potência correta.']});
+  if (cpu.loadPct >= 80) add('cpu','sw','warn', `Processador ${cpu.loadPct}% ocupado parado`, 'Algum programa está consumindo o processador. Verifique no Gerenciador de Tarefas (pode ser vírus ou atualização).', {tech: cpuTech, fix: ['Abra o Gerenciador de Tarefas e ordene por CPU.', 'Se for Windows Update ou indexação, aguarde terminar.', 'Processo desconhecido usando muita CPU: faça varredura de vírus/mineradores.']});
+
+  // --- Sensores (temperatura da placa de vídeo e tensões da fonte)
+  const sn = d.sensors || {};
+  const snTech = sensorsTech(d);
+  if (sn.gpuTempC != null && sn.gpuTempC >= 90) add('gpu','hw','bad', `Placa de vídeo muito quente (${sn.gpuTempC} °C)`, 'Mesmo sem carga a placa está quente: ventoinha, poeira ou pasta térmica.', {tech: snTech, fix: ['Limpe o dissipador e as ventoinhas da placa de vídeo.', 'Troque a pasta térmica/thermal pads da GPU.', 'Confira se as ventoinhas giram.']});
+  else if (sn.gpuTempC != null && sn.gpuTempC >= 83) add('gpu','hw','warn', `Placa de vídeo quente (${sn.gpuTempC} °C)`, 'Verifique a ventilação e a limpeza.', {tech: snTech, fix: ['Limpe o dissipador e as ventoinhas.', 'Rode o teste de energia para ver o comportamento sob carga.']});
+  railCheck(sn).forEach(x => add('power','hw', x.lv, x.title, x.detail, {tech: snTech, fix: ['A leitura vem do chip da placa-mãe e pode ter pequena imprecisão: confirme com multímetro ou testador de fonte.', 'Rode o teste de energia completo e veja se a tensão cai sob carga.', 'Se confirmar, troque a fonte por uma de boa qualidade e potência adequada.']}));
+
+  // --- WHEA
+  const wh = ev.whea || {count:0, byId:[]};
+  if (wh.count > 0) {
+    const fatal = wh.byId.some(x => [1,18,20,46].includes(x.id));
+    const ids = wh.byId.map(x => `ID ${x.id} (${x.count}×)`).join(', ');
+    const pcie = (wh.events || []).some(e => /PCI Express/i.test(e.message));
+    const dev = ((wh.events || []).map(e => (e.message.match(/PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}/i) || [])[0]).filter(Boolean));
+    add('power','hw', fatal ? 'bad' : 'warn', fatal ? `Erros graves de hardware (WHEA) em 30 dias` : `${plural(wh.count,'erro')} de hardware corrigidos (WHEA)`,
+      (fatal ? 'O processador ou a placa-mãe reportou erro que derrubou o sistema. ' : 'O hardware se recuperou sozinho, mas registrou falha. ') + ids + '. ' + (wh.byId[0]?.sample || '').split(/\r?\n/).filter(Boolean).slice(0, 3).join(' · '), {
+      tech: `Total: ${wh.count} · por ID: ${ids}${dev.length ? '\nDispositivos PCI citados: ' + [...new Set(dev)].join(', ') : ''}\n\n` + evText(wh.events),
+      fix: fatal ? ['ID 18 (Machine Check) aponta processador, memória ou placa-mãe: remova overclock/XMP e teste a RAM (aba Testes).', 'Atualize a BIOS e o chipset.', 'Rode o teste de energia: fonte fraca também gera WHEA.', 'Se persistir, teste com outra fonte/memória para isolar a peça.'] :
+        pcie ? ['Erros corrigidos de PCI Express (ID 17) costumam vir da economia de energia do barramento (ASPM) e muitas vezes são inofensivos.', 'Identifique o dispositivo pelo VEN/DEV acima (8086 = Intel; o DEV aponta a porta/dispositivo).', 'Atualize BIOS, chipset e o driver do dispositivo citado (Wi-Fi, SSD NVMe, placa de vídeo).', 'Se houver travamentos: desative "Gerenciamento de energia do estado do link" em Opções de Energia > PCI Express.', 'Reencaixe a placa/SSD da porta citada.'] :
+        ['Atualize BIOS e drivers de chipset.', 'Remova overclock.', 'Acompanhe: se o número crescer ou vier junto com telas azuis, teste memória, fonte e processador.']});
+  }
+
+  // --- Desligamentos
+  const sh = dedupShut(ev.shutdowns || []);
+  const cnt = t => sh.filter(x => x.type === t).length;
+  const shTech = t => lines(sh.filter(x => x.type === t), x => `${x.date} ${x.time} ${x.code || ''}\n  ${(x.raw || '').replace(/\r?\n/g, ' ')}`);
+  const bsodCodes = [...new Set(sh.filter(x => x.type === 'bsod' && x.code).map(x => x.code))];
+  const nB = cnt('bsod'), nA = cnt('abrupt'), nP = cnt('button');
+  if (nB) {
+    const desc = bsodCodes.map(c => BSOD[c] ? `${c} ${BSOD[c][0]} → ${BSOD[c][2]}` : c).join('; ');
+    const kinds = bsodCodes.map(c => BSOD[c]?.[1]).filter(Boolean);
+    const kind = kinds.includes('hw') ? 'hw' : (kinds.length && kinds.every(k => k === 'sw') ? 'sw' : 'mix');
+    add('power', kind, 'bad', `${plural(nB,'tela azul','telas azuis')} em 30 dias`, desc || 'Código não identificado. Veja os arquivos em C:\\Windows\\Minidump.', {
+      tech: 'Ocorrências:\n' + shTech('bsod') + '\n\nRelatórios de erro (BugCheck):\n' + lines(ev.bsods, b => `[${b.time}] ${b.code || ''}\n${(b.message || '').replace(/\r/g, '')}`) + '\n\nMinidumps:\n' + (lines(ev.minidumpFiles, f => `${f.name} · ${f.date} · ${f.sizeKB} KB`) || 'nenhum'),
+      fix: ['Abra os arquivos de C:\\Windows\\Minidump no WinDbg ou BlueScreenView para ver o driver culpado.', kind === 'hw' ? 'O código aponta hardware: teste a memória (aba Testes), o disco e a temperatura.' : 'Atualize ou reinstale o driver indicado no minidump (vídeo, rede e armazenamento são os mais comuns).', 'Rode SFC e DISM (aba Ferramentas).', 'Remova overclock/XMP e atualize a BIOS.', 'Desinstale programas instalados pouco antes das telas azuis começarem (antivírus de terceiros, VPN, otimizadores).']});
+  }
+  if (nA) add('power','hw', nA >= 3 ? 'bad' : 'warn', `Desligou de repente ${plural(nA,'vez','vezes')}`, `Em ${[...new Set(sh.filter(x => x.type==='abrupt').map(x => fmtDate(x.date).slice(0,5)))].join(', ')}. Causas prováveis: falta de energia, fonte, bateria/carregador ou superaquecimento.`, {
+    tech: 'Kernel-Power 41 sem código de tela azul e sem botão:\n' + shTech('abrupt'),
+    fix: ['Pergunte ao cliente se houve queda de luz nesses dias.', 'Rode o teste de energia (aba Testes): se desligar durante o teste, é fonte/carregador ou temperatura.', 'Desktop: confira a fonte (potência, marca, cheiro de queimado, capacitores estufados) e o cabo de força/estabilizador.', 'Notebook: teste com outro carregador e verifique a saúde da bateria.', 'Faça limpeza e troca de pasta térmica se o processador estiver quente.']});
+  if (nP) add('power','mix','warn', `Desligado no botão ${plural(nP,'vez','vezes')}`, `Em ${[...new Set(sh.filter(x => x.type==='button').map(x => fmtDate(x.date).slice(0,5)))].join(', ')}. Alguém segurou o botão de ligar — costuma ser porque o computador travou.`, {
+    tech: 'Kernel-Power 41 com PowerButtonTimestamp:\n' + shTech('button'),
+    fix: ['Pergunte ao cliente o que estava fazendo quando travou.', 'Veja as falhas de programas e de drivers no laudo.', 'Teste memória e disco (travamento total costuma ser hardware ou driver de vídeo/armazenamento).']});
+  if (INFO.interruptedPowerTest) add('power','hw','bad', 'O último teste de energia não terminou', `Iniciado em ${INFO.interruptedPowerTest.started}. Se o computador desligou ou travou durante o teste, a fonte/carregador ou a refrigeração não aguentam carga.`, {tech: JSON.stringify(INFO.interruptedPowerTest), fix: ['Confirme com o cliente/observação se o PC desligou durante o teste.', 'Desktop: teste com outra fonte de potência adequada.', 'Notebook: teste com outro carregador original e verifique a bateria.', 'Faça limpeza interna e troca de pasta térmica.']});
+  if (d.stability != null && d.stability < 5) add('power','mix','warn', `Índice de estabilidade baixo (${String(d.stability).replace('.',',')} de 10)`, 'Muitas falhas recentes no Monitor de Confiabilidade.', {tech: `Win32_ReliabilityStabilityMetrics: ${d.stability}`, fix: ['Abra o Monitor de Confiabilidade (aba Ferramentas) e veja o dia em que o índice caiu.', 'Relacione com instalações de programas/drivers naquele dia.']});
+
+  // --- Bateria
+  const b = d.battery;
+  if (b && b.healthPct != null) {
+    const bt = batTech(b);
+    const fix = ['Gere o Relatório de bateria (aba Ferramentas) para ver o histórico completo.', 'Rode o teste de energia para medir o consumo e a autonomia real.', 'Ofereça a troca da bateria (use o modelo/peça do fabricante).', 'Enquanto isso, ative o limite de carga (80%) no software do fabricante, se existir.'];
+    if (b.healthPct < 60) add('battery','hw','bad', `Bateria fraca: guarda só ${b.healthPct}% da carga original`, 'Precisa trocar a bateria.', {tech: bt, fix});
+    else if (b.healthPct < 80) add('battery','hw','warn', `Bateria desgastada: guarda ${b.healthPct}% da carga original`, 'A autonomia já caiu; considere a troca se o cliente reclamar de duração.', {tech: bt, fix});
+  }
+
+  // --- Vídeo
+  const gTech = lines(d.gpus, g => `${g.name} · driver ${g.driverVersion} (${g.driverDate}) · status ${g.status} · código ${g.errorCode} · ${g.resolution || ''}`);
+  const FIX_GPU = ['Baixe o driver mais recente no site da NVIDIA/AMD/Intel (ou do fabricante do notebook).', 'Se não resolver, remova o driver com o DDU em modo seguro e instale de novo.', 'Verifique a temperatura da placa de vídeo e a fonte (falta de energia causa travamento de vídeo).'];
+  if (d.gpuResets > 0) add('gpu','mix', d.gpuResets >= 5 ? 'bad' : 'warn', `Driver de vídeo travou e reiniciou ${plural(d.gpuResets,'vez','vezes')}`, 'Atualize/reinstale o driver de vídeo. Se continuar, teste a placa de vídeo e a temperatura.', {tech: gTech + '\n\nEvento Display 4101 em:\n' + (d.gpuResetTimes || []).join('\n'), fix: FIX_GPU});
+  (d.gpus || []).forEach(g => { if (g.errorCode) add('gpu','sw','warn', `Problema no driver de vídeo: ${g.name}`, `Código ${g.errorCode}: ${DEV_CODES[g.errorCode] || 'erro de driver'}.`, {tech: gTech, fix: FIX_GPU}); });
+
+  // --- Drivers
+  const devs = (d.devices || []).filter(x => !(d.gpus || []).some(g => g.name === x.name));
+  const seen = new Set();
+  devs.forEach(x => { const k = x.name + x.code; if (seen.has(k)) return; seen.add(k);
+    const all = devs.filter(y => y.name === x.name && y.code === x.code);
+    add('drivers', x.code === 43 ? 'mix' : 'sw', 'warn', `${x.name || 'Dispositivo desconhecido'}: ${DEV_CODES[x.code] || 'erro ' + x.code}`, `Código ${x.code}${x.cls ? ' · ' + x.cls : ''}. ${x.code === 28 ? 'Instale o driver do fabricante.' : x.code === 43 ? 'Pode ser defeito no próprio dispositivo ou driver.' : 'Reinstale o driver.'}`, {
+      tech: lines(all, y => `${y.name} · código ${y.code} · classe ${y.cls || '?'} · fabricante ${y.manufacturer || '?'} · serviço ${y.service || '?'}\nID: ${y.id}`),
+      fix: x.code === 28 || !x.name ? ['Copie o ID de hardware acima (VEN/DEV) e procure o driver no site do fabricante do PC.', 'Ou rode o Windows Update > Atualizações opcionais > Drivers.'] :
+        ['No Gerenciador de Dispositivos (aba Ferramentas), desinstale o dispositivo e procure alterações de hardware.', 'Instale o driver do site do fabricante.', x.code === 43 ? 'Se for USB, teste em outra porta e com outro cabo; persistindo, o dispositivo pode estar com defeito.' : 'Se for um programa (placa de som virtual, VPN), reinstale ou remova o programa que criou o dispositivo.']});
+  });
+
+  // --- Programas
+  const ac = ev.appCrashes || {count:0, top:[]};
+  if (ac.count >= 10) add('apps','sw', ac.count >= 30 ? 'bad' : 'warn', `${ac.count} programas fecharam com erro em 30 dias`, 'Os que mais falharam: ' + ac.top.slice(0, 4).map(a => `${a.app} (${a.count}×)`).join(', ') + '.', {
+    tech: 'Por programa:\n' + lines(ac.top, a => `${a.app}: ${a.count}×`) + '\n\nOcorrências (Application Error 1000):\n' + lines(ev.appCrashList, c => `[${c.time}] ${c.app} ${c.appVersion} · módulo ${c.module} ${c.moduleVersion} · exceção 0x${c.exception} · offset 0x${c.offset}`),
+    fix: ['Reinstale ou atualize os programas que mais falham.', 'Exceção c0000005 = acesso inválido à memória (bug do programa, plugin ou RAM com defeito se acontecer em vários programas).', 'Exceção e0434352 = erro em programa .NET: repare/instale o .NET do programa.', 'Se o módulo culpado for o mesmo em vários programas (ex.: uma DLL de antivírus ou overlay), remova esse software.', 'Rode SFC/DISM se os módulos forem do Windows (ntdll, KERNELBASE).']});
+  if (ev.appHangs >= 10) add('apps','sw','warn', `${ev.appHangs} programas pararam de responder em 30 dias`, 'Travamentos frequentes de programas.', {tech: lines(ev.appHangList, h => `[${h.time}] ${h.app} ${h.appVersion}`), fix: ['Verifique se o disco está lento ou com erros.', 'Veja a memória em uso.', 'Atualize os programas citados.']});
+  const sc = ev.serviceCrashes || {count:0, top:[]};
+  if (sc.count >= 5) add('apps','sw','warn', `Serviços do Windows falharam ${sc.count} vezes`, 'Mais frequentes: ' + sc.top.slice(0, 3).map(x => `${x.service} (${x.count}×)`).join(', ') + '.', {tech: lines(sc.top, x => `${x.service}: ${x.count}× · último ${x.last}`), fix: ['Identifique a que programa o serviço pertence (services.msc > propriedades).', 'Atualize ou reinstale esse programa; se não for necessário, desinstale.']});
+  if (d.startupCount > 12) add('apps','sw','warn', `${d.startupCount} programas iniciando com o Windows`, 'Deixam o boot e o uso geral mais lentos. Desative os desnecessários.', {tech: (d.startup || []).join('\n'), fix: ['Abra Aplicativos de inicialização (aba Ferramentas) e desative o que o cliente não usa ao ligar.', 'Mantenha antivírus, drivers de áudio/touchpad e sincronização de nuvem que o cliente usa.']});
+
+  // --- Windows
+  const winTech = `${s.osName} ${s.osVersion} build ${s.osBuild} ${s.osArch} · instalado ${s.installDate} · BIOS ${s.biosMode || '?'} · Secure Boot ${s.secureBoot ?? '?'} · TPM ${s.tpm ?? '?'} · plano ${s.powerPlan ?? '?'} · inicialização rápida ${s.fastStartup ?? '?'}\nÚltimas atualizações: ${(s.hotfixes || []).join(', ')}`;
+  if (/Windows 10/.test(s.osName || '')) add('windows','sw','warn', 'Windows 10 sem suporte', 'O suporte do Windows 10 acabou em 14/10/2025. Atualize para o Windows 11 se o hardware for compatível.', {tech: winTech, fix: ['Confira TPM 2.0 e Secure Boot (nos detalhes acima) e o processador na lista de compatíveis.', 'Atualize pelo Windows Update ou pelo Assistente de Instalação do Windows 11.', 'Se não for compatível, ofereça a inscrição no ESU ou troca de máquina.']});
+  if (s.activated === false) add('windows','sw','warn', 'Windows não ativado', 'Algumas funções e personalizações ficam bloqueadas.', {tech: winTech, fix: ['Verifique se a máquina tem licença OEM na BIOS (notebooks de marca normalmente têm).', 'Configurações > Ativação > Solução de problemas.']});
+  if (s.pendingReboot) add('windows','sw','warn', 'Reinicialização pendente', 'Há atualização esperando o computador reiniciar.', {tech: winTech, fix: ['Reinicie antes de continuar o diagnóstico.']});
+  const wu = ev.updateFailures || {count:0, list:[]};
+  if (wu.count >= 3) add('windows','sw','warn', `Windows Update falhou ${wu.count} vezes em 30 dias`, 'Atualizações não estão instalando.', {tech: lines(wu.list, x => `[${x.time}] ${x.message.replace(/\r?\n/g, ' ')}`), fix: ['Rode DISM e depois SFC (aba Ferramentas).', 'Limpe o cache do Windows Update (aba Limpeza) e tente de novo.', 'Verifique espaço livre no disco C:.', 'Procure o código de erro (0x8...) citado nos detalhes.']});
+  if (s.lastUpdate) { const days = (Date.now() - new Date(s.lastUpdate)) / 864e5; if (days > 60) add('windows','sw','warn', `Sem atualizações há ${Math.round(days)} dias`, `Última atualização instalada em ${fmtDate(s.lastUpdate)}.`, {tech: winTech, fix: ['Abra o Windows Update e instale as pendentes.', 'Se falhar, rode DISM/SFC e limpe o cache do Windows Update.']}); }
+  if (s.uptimeHours > 24 * 7) add('windows','sw','warn', `Ligado há ${Math.round(s.uptimeHours/24)} dias sem reiniciar`, 'Reiniciar resolve muita lentidão acumulada.', {tech: `Último boot: ${s.lastBoot} · inicialização rápida: ${s.fastStartup ?? '?'} (com ela ativa, "Desligar" não zera o tempo ligado)`, fix: ['Reinicie (Reiniciar, não Desligar).', 'Se o cliente só usa Desligar, considere desativar a inicialização rápida.']});
+
+  // --- Segurança
+  const av = d.antivirus || [];
+  const avTech = lines(av, a => `${a.name}: ${a.enabled ? 'ativo' : 'desativado'} · ${a.updated ? 'atualizado' : 'desatualizado'}`) + `\nSecure Boot: ${s.secureBoot ?? '?'} · TPM: ${s.tpm ?? '?'}`;
+  if (av.length && !av.some(a => a.enabled)) add('security','sw','bad', 'Antivírus desligado', 'Nenhum antivírus ativo: ' + av.map(a => a.name).join(', ') + '.', {tech: avTech, fix: ['Ative o Microsoft Defender ou o antivírus do cliente.', 'Faça uma varredura completa.', 'Se o antivírus de terceiros expirou, desinstale-o para o Defender assumir.']});
+  else if (av.some(a => a.enabled && !a.updated)) add('security','sw','warn', 'Antivírus desatualizado', av.filter(a => !a.updated).map(a => a.name).join(', '), {tech: avTech, fix: ['Atualize as definições do antivírus.']});
+
+  const order = {bad:0, warn:1, ok:2};
+  return F.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+const RAILS = [['v12', 12, '+12 V'], ['v5', 5, '+5 V'], ['v33', 3.3, '+3,3 V']];
+function railCheck(src, minOf) {
+  const out = [];
+  RAILS.forEach(([k, nom, label]) => {
+    const v = minOf ? minOf(k) : src[k];
+    if (v == null) return;
+    const dev = (v - nom) / nom * 100;
+    if (Math.abs(dev) > 10) out.push({lv:'bad', title:`Tensão ${label} fora do padrão: ${v.toFixed(2)} V`, detail:`Desvio de ${dev.toFixed(1)}% (o padrão ATX tolera ±5%). Fonte com defeito ou leitura incorreta do sensor.`});
+    else if (Math.abs(dev) > 5) out.push({lv:'warn', title:`Tensão ${label} no limite: ${v.toFixed(2)} V`, detail:`Desvio de ${dev.toFixed(1)}% (o padrão ATX tolera ±5%).`});
+  });
+  return out;
+}
+function sensorStatus(sn) {
+  const l = INFO.lhm || {};
+  const btn = (id, label) => `<button class="btn sm" onclick="installPrereq('${id}')">${label}</button>`;
+  if (!l.path) return {ok:false, html:'Não foi possível preparar o <b>LibreHardwareMonitor</b> na pasta temporária do Windows.'};
+  if (!l.dotnetOk) return {ok:false, html:`Falta o <b>.NET Framework 4.8</b> neste Windows (é o que o LibreHardwareMonitor usa). ${btn('dotnet', 'Instalar .NET 4.8')} Baixa da Microsoft (precisa de internet); depois de instalar, reinicie o computador.`};
+  if (!l.pawnio) return {ok:false, html:`Falta o driver <b>PawnIO</b>, que libera a leitura do processador e da placa-mãe. ${btn('pawnio', 'Instalar driver PawnIO')} Depois, clique em Verificar de novo.`};
+  if (!INFO.admin) return {ok:false, html:'O programa está sem administrador; o driver de sensores só funciona como administrador.'};
+  if (sn && sn.lhmError && sn.lhmError !== 'ausente') return {ok:false, html:'O LibreHardwareMonitor não conseguiu ler os sensores: ' + esc(sn.lhmError)};
+  return {ok:true, html:'Sensores: <b>LibreHardwareMonitor</b> pronto — temperatura real, consumo e tensões da fonte entram no laudo e no teste.'};
+}
+async function installPrereq(id) {
+  try { await api('/api/prereq', {id}); toast(id === 'dotnet' ? 'Baixando e instalando o .NET 4.8 na janela que abriu… reinicie o computador quando terminar.' : 'Siga a instalação do PawnIO na janela que abriu.'); }
+  catch (e) { toast('Falha: ' + e.message); }
+}
+async function refreshInfo() {
+  INFO = await api('/api/info');
+  const st = sensorStatus();
+  $('#e-sensors').innerHTML = `${st.html} <button class="btn ghost sm" onclick="refreshInfo()">Verificar de novo</button>`;
+  return INFO;
+}
+const SENSOR_SRC = {lhm:'LibreHardwareMonitor', windows:'sensores do Windows'};
+function sensorsTech(d) {
+  const sn = d.sensors || {};
+  const f = (l, v, u) => v == null ? null : `${l}: ${v} ${u}`;
+  return [`Fonte dos sensores: ${SENSOR_SRC[sn.source] || 'nenhuma'}`, f('Processador', sn.cpuTempC, '°C' + (sn.cpuTempName ? ` (${sn.cpuTempName})` : '')), f('Potência do processador', sn.cpuPowerW, 'W'),
+    f('Placa de vídeo', sn.gpuTempC, '°C'), f('Potência da placa de vídeo', sn.gpuPowerW, 'W'), f('Placa-mãe', sn.boardTempC, '°C'), f('+12 V', sn.v12, 'V'), f('+5 V', sn.v5, 'V'), f('+3,3 V', sn.v33, 'V'),
+    ...(sn.nvidia || []).map(g => `nvidia-smi: ${g.name} · ${g.tempC} °C · ${g.powerW} W · uso ${g.utilPct}% · ventoinha ${g.fanPct ?? '?'}% · ${g.clockMHz} MHz`),
+    (sn.list || []).length ? '\nTodos os sensores:\n' + sn.list.map(x => `${x.hw} | ${x.type} | ${x.name}: ${x.value} (máx ${x.max})`).join('\n') : ''].filter(Boolean).join('\n');
+}
+function sensorsCard(d) {
+  const sn = d.sensors || {};
+  const lhm = INFO.lhm || {};
+  const has = sn.cpuTempC != null || sn.gpuTempC != null || sn.v12 != null;
+  const tLv = (t, w, b) => t == null ? 'mix' : t >= b ? 'bad' : t >= w ? 'warn' : 'ok';
+  const stat = (v, u, label, lv) => `<div class="stat"><b>${v == null ? '—' : esc(String(Math.round(v * 10) / 10).replace('.', ',')) + ' ' + u}</b><span>${label}${lv && v != null ? ` <span class="pill ${lv}">${LEVEL[lv] || 'OK'}</span>` : ''}</span></div>`;
+  const rails = RAILS.filter(([k]) => sn[k] != null);
+  const groups = {};
+  (sn.list || []).forEach(x => { (groups[x.hw] = groups[x.hw] || []).push(x); });
+  const UNIT = {Temperature:'°C', Voltage:'V', Fan:'RPM', Power:'W'};
+  const TYPE = {Temperature:'Temperatura', Voltage:'Tensão', Fan:'Ventoinha', Power:'Potência'};
+  const table = Object.keys(groups).length ? Object.entries(groups).map(([hw, xs]) => `<h5>${esc(hw)}</h5><table><tbody>${xs.map(x => `<tr><td>${TYPE[x.type] || x.type}</td><td>${esc(x.name)}</td><td class="num">${x.value ?? '—'} ${UNIT[x.type] || ''}</td><td class="num muted">máx ${x.max ?? '—'}</td></tr>`).join('')}</tbody></table>`).join('') : '';
+  const st = sensorStatus(sn);
+  const tip = st.ok && sn.source === 'lhm' ? '' : `<div class="notice no-print" style="margin-top:12px">${st.html}</div>`;
+  return `<div class="card"><div class="eyebrow">Sensores</div><h2>${has ? 'Temperaturas e tensões agora.' : 'Sensores não disponíveis nesta máquina.'}</h2>
+    <p class="muted small">Fonte: ${esc(SENSOR_SRC[sn.source] || 'nenhuma')}${sn.cpuTempName ? ' · processador: ' + esc(sn.cpuTempName) : ''} · leitura com o computador em repouso.</p>
+    <div class="grid g4" style="margin-top:12px">
+      ${stat(sn.cpuTempC, '°C', 'Processador', tLv(sn.cpuTempC, 80, 90))}
+      ${stat(sn.gpuTempC, '°C', 'Placa de vídeo', tLv(sn.gpuTempC, 83, 90))}
+      ${stat(sn.cpuPowerW, 'W', 'Consumo do processador')}
+      ${stat(sn.gpuPowerW, 'W', 'Consumo da placa de vídeo')}
+      ${rails.map(([k, nom, label]) => stat(sn[k], 'V', 'Fonte ' + label, Math.abs(sn[k] - nom) / nom > 0.1 ? 'bad' : Math.abs(sn[k] - nom) / nom > 0.05 ? 'warn' : 'ok')).join('')}
+    </div>${tip}
+    ${(sn.list || []).length || (sn.nvidia || []).length ? more('Ver todos os sensores', table + pre(sensorsTech(d)), `# Sensores\n${pcSummary(d)}\n\n${sensorsTech(d)}`) : ''}</div>`;
+}
+
+function diskTech(k) {
+  const f = (l, v, u = '') => v == null || v === '' ? null : `${l}: ${v}${u}`;
+  return [
+    `Disco ${k.number}: ${k.name} · ${k.media} · ${k.bus} · ${k.sizeGB} GB`,
+    f('Serial', k.serial), f('Firmware', k.firmware), f('Saúde (HealthStatus)', k.health), f('Status operacional', k.opStatus),
+    f('Temperatura', k.tempC, ' °C'), f('Temperatura máxima registrada', k.tempMaxC, ' °C'), f('Desgaste', k.wearPct, '%'),
+    f('Horas ligado', k.powerOnHours), f('Ciclos liga/desliga', k.startStopCycles), f('Ciclos de carga da cabeça', k.loadUnloadCycles),
+    f('Erros de leitura (total)', k.readErrors), f('Erros de leitura não corrigidos', k.readErrorsUncorrected),
+    f('Erros de gravação (total)', k.writeErrors), f('Erros de gravação não corrigidos', k.writeErrorsUncorrected),
+    f('Latência máx. leitura', k.readLatencyMaxMs, ' ms'), f('Latência máx. gravação', k.writeLatencyMaxMs, ' ms'), f('Latência máx. flush', k.flushLatencyMaxMs, ' ms'),
+    f('Data de fabricação', k.manufactureDate), f('Unidades', (k.letters || []).join(', ')),
+    k.smartCountersAvailable ? null : '(contadores SMART indisponíveis — rode como administrador)'
+  ].filter(Boolean).join('\n');
+}
+
+function batTech(b) {
+  return [`${b.name || ''} · ${b.manufacturer || ''} · ${b.chemistry || ''} · S/N ${b.serial || '?'}`,
+    `Capacidade original: ${b.designmWh} mWh · atual: ${b.fullmWh} mWh · saúde ${b.healthPct}% · ciclos ${b.cycles || 'não informado'}`,
+    `Carga agora: ${b.chargePct}% · autonomia estimada com carga cheia: ${fmtDur(b.runtimeMin)}`,
+    b.history?.length ? 'Histórico de capacidade:\n' + b.history.map(h => `${h.date}: ${h.fullmWh} de ${h.designmWh} mWh (${h.designmWh ? Math.round(h.fullmWh / h.designmWh * 100) : '?'}%)`).join('\n') : ''].filter(Boolean).join('\n');
+}
+
+function dedupShut(list) {
+  const seen = new Set();
+  return list.filter(x => { const k = x.date + x.time + x.type; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+function verdict(F) {
+  const c = (k, l) => F.filter(f => f.kind === k && f.level === l).length;
+  const hwB = c('hw','bad'), hwW = c('hw','warn'), swB = c('sw','bad'), swW = c('sw','warn'), mxB = c('mix','bad'), mxW = c('mix','warn');
+  const hw = hwB + hwW, sw = swB + swW;
+  if (hwB) return {lv:'bad', face:'!', title:'Há sinais de problema de hardware.', sub:'Veja abaixo quais peças apresentaram falha antes de mexer no Windows.', hw, sw};
+  if (mxB) return {lv:'bad', face:'!', title:'Há falhas graves que podem ser hardware ou driver.', sub:'Comece pelos drivers e pelo Windows; se persistir, teste as peças indicadas.', hw, sw};
+  if (swB || (sw && sw >= hwW)) return {lv:'warn', face:'~', title:'O problema parece ser de software.', sub:'O hardware não mostrou falhas graves. Limpeza, drivers e Windows devem resolver.', hw, sw};
+  if (hwW || mxW) return {lv:'warn', face:'~', title:'Hardware com pontos de atenção.', sub:'Nada grave, mas há peças para acompanhar.', hw, sw};
+  return {lv:'ok', face:'✓', title:'Nenhum problema encontrado.', sub:'Hardware e Windows sem falhas nos últimos 30 dias.', hw, sw};
+}
+
+const KIND = {hw:'Hardware', sw:'Software', mix:'Hardware ou driver'};
+const LEVEL = {bad:'Problema', warn:'Atenção', ok:'OK'};
+const AREAS = [['windows','Windows'],['cpu','Processador'],['mem','Memória'],['disk','Armazenamento'],['gpu','Vídeo'],['battery','Bateria'],['power','Energia e estabilidade'],['drivers','Drivers'],['security','Segurança'],['apps','Programas']];
+
+function areaOk(a, d) {
+  const s = d.system || {}, cpu = d.cpu || {}, mem = d.memory || {};
+  switch (a) {
+    case 'windows': return `${(s.osName || '').replace('Microsoft ','')} ${s.osVersion || ''} atualizado e funcionando.`;
+    case 'cpu': return `${cpu.name || ''} · uso agora ${cpu.loadPct ?? '—'}%${cpu.tempC != null ? ' · ' + cpu.tempC + ' °C' : ''}.`;
+    case 'mem': return `${Math.round(mem.totalGB || 0)} GB · ${mem.usedPct ?? '—'}% em uso agora${mem.diagResult ? ' · último teste de memória sem erros' : ''}.`;
+    case 'disk': return 'Discos saudáveis e sem erros nos registros.';
+    case 'gpu': return (d.gpus || []).map(g => `${g.name} (driver ${fmtDate(g.driverDate)})`).join(' · ');
+    case 'battery': return 'Bateria em bom estado.';
+    case 'power': return 'Sem telas azuis, desligamentos inesperados ou erros de hardware.';
+    case 'drivers': return 'Todos os dispositivos com driver funcionando.';
+    case 'security': return (d.antivirus || []).filter(a => a.enabled).map(a => a.name).join(', ') + ' ativo e atualizado.' || 'Sem informação.';
+    case 'apps': return `${d.startupCount ?? 0} programas na inicialização · ${d.events?.appCrashes?.count ?? 0} falhas de programas em 30 dias.`;
+  }
+  return '';
+}
+
+function upgrades(d) {
+  const U = [], mem = d.memory || {}, s = d.system || {};
+  const sysDisk = (d.disks || []).find(k => k.isSystem);
+  const c = (d.volumes || []).find(v => v.letter === (sysDisk?.letters?.[0] || 'C'));
+  const slotsFree = (mem.slotsTotal || 0) > (mem.slotsUsed || 0);
+  const maxTxt = mem.maxGB ? ` A placa suporta até ${mem.maxGB} GB.` : '';
+  if (sysDisk && sysDisk.media === 'HDD') U.push({rec:true, title:'Trocar o HD por SSD', detail:'É o upgrade que mais melhora a velocidade: boot e programas abrem várias vezes mais rápido.'});
+  if (mem.totalGB && mem.totalGB < 7.5) U.push({rec:true, title:`Memória para 8 ou 16 GB (hoje ${Math.round(mem.totalGB)} GB)`, detail:(slotsFree ? 'Há slot livre para adicionar um pente.' : 'Os slots estão ocupados; troque por pentes maiores.') + maxTxt});
+  else if (mem.totalGB && mem.totalGB < 15 && (!mem.maxGB || mem.maxGB > mem.totalGB)) U.push({rec:false, title:`Memória para 16 GB (hoje ${Math.round(mem.totalGB)} GB)`, detail:(slotsFree ? 'Há slot livre.' : 'Slots ocupados; troque por pentes maiores.') + maxTxt});
+  if (mem.modules?.length === 1 && mem.slotsTotal >= 2) U.push({rec:false, title:'Ativar dual channel', detail:'Só um pente instalado. Um segundo pente igual dobra a banda de memória (ganho grande em vídeo integrado).'});
+  if (c && c.sizeGB && c.freeGB / c.sizeGB < 0.15) U.push({rec:false, title:'SSD maior', detail:`A unidade ${c.letter}: está com ${fmtGB(c.freeGB)} livres de ${fmtGB(c.sizeGB)}.`});
+  if (sysDisk && sysDisk.media === 'SSD' && sysDisk.bus === 'SATA') U.push({rec:false, title:'SSD NVMe', detail:'Se a placa tiver slot M.2 NVMe, um SSD NVMe é 3 a 6 vezes mais rápido que o SATA atual.'});
+  if (d.battery?.healthPct != null && d.battery.healthPct < 70) U.push({rec:true, title:'Trocar a bateria', detail:`Guarda só ${d.battery.healthPct}% da carga original.`});
+  const hot = (d.cpu?.tempC >= 80) || d.cpu?.throttleEvents > 150 || FINDINGS.some(f => f.area === 'power' && /repente/.test(f.title));
+  if (hot) U.push({rec:true, title:'Revisão preventiva', detail:'Limpeza interna, troca da pasta térmica e verificação da ventoinha e da fonte/carregador.'});
+  if (/Windows 10/.test(s.osName || '')) U.push({rec:true, title:'Atualizar para o Windows 11', detail:'O Windows 10 não recebe mais atualizações de segurança.'});
+  return U;
+}
+
+async function diskTest(btn, letter, media, bus) {
+  const out = btn.closest('.disk').querySelector('.disk-speed');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Testando…';
+  try {
+    const r = await api('/api/disktest', {drive: letter});
+    if (r.seqRead == null) { out.innerHTML = `<span class="pill warn">Não foi possível medir</span> <span class="muted">${esc(r.error || '')}</span>`; return; }
+    const exp = bus === 'NVMe' ? 1200 : media === 'SSD' ? 350 : 80;
+    const lv = r.seqRead >= exp ? 'ok' : r.seqRead >= exp * 0.5 ? 'warn' : 'bad';
+    const word = {ok:'dentro do esperado', warn:'abaixo do esperado', bad:'muito abaixo do esperado'}[lv];
+    out.innerHTML = `<span class="pill ${lv}">Leitura ${Math.round(r.seqRead)} MB/s — ${word}</span> ${r.randRead != null ? `<span class="pill mix">Aleatória ${Math.round(r.randRead)} MB/s</span>` : ''} <span class="muted">Referência para ${esc(bus === 'NVMe' ? 'SSD NVMe' : media)}: ${exp}+ MB/s</span>`;
+    btn.closest('.row').remove();
+  } catch (e) { out.textContent = 'Falha: ' + e.message; }
+  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Testar velocidade de leitura'; } }
+}
+
+function chart(sh) {
+  const days = [], today = new Date(); today.setHours(0,0,0,0);
+  const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  for (let i = 29; i >= 0; i--) { const dt = new Date(today); dt.setDate(dt.getDate() - i); days.push(iso(dt)); }
+  const rank = {bsod:4, abrupt:3, button:2, normal:1};
+  const max = Math.max(1, ...days.map(day => sh.filter(x => x.date === day).length));
+  const bars = days.map(day => {
+    const ev = sh.filter(x => x.date === day);
+    if (!ev.length) return `<div class="d" title="${fmtDate(day)}: nenhum"></div>`;
+    const worst = ev.reduce((a, x) => rank[x.type] > rank[a] ? x.type : a, 'normal');
+    const h = 30 + 70 * ev.length / max;
+    return `<div class="d ${worst}" style="height:${h}%" title="${fmtDate(day)}: ${ev.length} (${ev.map(x => x.time + ' ' + {normal:'normal',abrupt:'de repente',button:'botão',bsod:'tela azul'}[x.type]).join(', ')})"></div>`;
+  }).join('');
+  return `<div class="chart">${bars}</div><div class="chart-axis"><span>${fmtDate(days[0]).slice(0,5)}</span><span>Hoje</span></div>`;
+}
+
+let COPY = [];
+const stash = text => (COPY.push(text), COPY.length - 1);
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  toast('Copiado. Cole no chat do agente de IA.');
+}
+function copyStash(i) { copyText(COPY[i]); }
+function more(label, body, copy) {
+  return `<details class="more"><summary>${esc(label)}</summary><div class="more-body">${body}${copy ? `<div class="row no-print" style="margin-top:10px"><button class="btn ghost sm" onclick="copyStash(${stash(copy)})">Copiar para IA</button></div>` : ''}</div></details>`;
+}
+const pre = t => t ? `<div class="out">${esc(t)}</div>` : '';
+
+function pcSummary(d) {
+  const s = d.system || {}, c = d.cpu || {}, m = d.memory || {};
+  return `Computador: ${s.manufacturer} ${s.model} (${s.isLaptop ? 'notebook' : 'desktop'}) · ${s.osName} ${s.osVersion} build ${s.osBuild}\nCPU: ${c.name} · RAM: ${m.totalGB} GB · Discos: ${(d.disks || []).map(k => `${k.media} ${k.bus} ${k.sizeGB} GB (${k.name})`).join(', ')} · Vídeo: ${(d.gpus || []).map(g => g.name).join(' + ')}`;
+}
+function findingText(f, d) {
+  return `## [${LEVEL[f.level]}] ${f.title} (${KIND[f.kind]})\n${pcSummary(d)}\n\nResumo: ${f.detail}\n` +
+    (f.fix.length ? `\nO que o diagnóstico sugere:\n${f.fix.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n` : '') +
+    (f.tech ? `\nDetalhes técnicos:\n${f.tech}\n` : '');
+}
+function findingHTML(f, d) {
+  return `<details class="finding"><summary><span class="lv ${f.level}"></span><div style="flex:1"><h4>${esc(f.title)}</h4><p>${esc(f.detail)}</p></div><div class="fside"><span class="pill ${f.kind}">${KIND[f.kind]}</span><span class="chev">›</span></div></summary>
+    <div class="more-body">
+      ${f.fix.length ? `<h5>Como resolver</h5><ol class="fix">${f.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${f.tech ? `<h5>Detalhes técnicos</h5>${pre(f.tech)}` : ''}
+      <div class="row no-print" style="margin-top:10px"><button class="btn ghost sm" onclick="copyStash(${stash(findingText(f, d))})">Copiar para IA</button></div>
+    </div></details>`;
+}
+
+function fullAIText() {
+  const d = DATA;
+  const v = verdict(FINDINGS);
+  let t = `# Laudo de diagnóstico de computador\nPor favor, analise este diagnóstico de um computador Windows e me diga a causa mais provável do problema (hardware ou software), a ordem de testes para confirmar e como resolver.\n\n${pcSummary(d)}\nGerado em: ${d.generatedAt}\n\nResultado automático: ${v.title} (${v.hw} alertas de hardware, ${v.sw} de software)\n`;
+  const notes = $('#notes')?.value?.trim();
+  if (notes) t += `\nObservações do técnico / sintomas relatados:\n${notes}\n`;
+  t += '\n# Pontos de atenção\n\n' + (FINDINGS.map(f => findingText(f, d)).join('\n') || 'Nenhum.\n');
+  if (TESTS.mem) t += '\n# Teste de memória\n' + memText(TESTS.mem) + '\n';
+  if (TESTS.power) t += '\n# Teste de energia\n' + powerText(TESTS.power) + '\n';
+  t += '\n# Dados brutos coletados (JSON)\n```json\n' + JSON.stringify(d, null, 1) + '\n```\n';
+  return t;
+}
+
+function renderReport(d) {
+  COPY = [];
+  FINDINGS = analyze(d);
+  const v = verdict(FINDINGS), s = d.system || {}, cpu = d.cpu || {}, mem = d.memory || {};
+  const sh = dedupShut(d.events?.shutdowns || []);
+  const html = [];
+
+  html.push(`<div class="report-head card"><div class="eyebrow">Laudo técnico</div><h1>${esc(s.computerName)} · ${esc(s.manufacturer)} ${esc(s.model)}</h1><p class="muted">Gerado em ${esc(d.generatedAt)}</p></div>`);
+
+  html.push(`<div class="card hero"><div class="face ${v.lv}">${v.face}</div><div class="eyebrow">Resultado</div><h1>${esc(v.title)}</h1><p class="muted">${esc(v.sub)}</p>
+    <div class="meters"><span class="pill hw">Hardware: ${plural(v.hw,'alerta')}</span><span class="pill sw">Software: ${plural(v.sw,'alerta')}</span></div>
+    <div class="row no-print" style="justify-content:center;margin-top:20px">
+      <button class="btn" onclick="saveReport()">Salvar laudo</button>
+      <button class="btn ghost" onclick="copyText(fullAIText())">Copiar laudo completo para IA</button>
+      <button class="btn ghost" onclick="window.print()">Imprimir / PDF</button>
+      <button class="btn ghost" onclick="runDiag()">Analisar de novo</button>
+    </div></div>`);
+
+  // Equipamento
+  const gpuNames = (d.gpus || []).map(g => g.name).join(' + ');
+  const specs = [
+    ['Fabricante / modelo', `${s.manufacturer} ${s.model} (${s.isLaptop ? 'notebook' : 'desktop'})`], ['Placa-mãe', s.board], ['Número de série', s.serial],
+    ['BIOS', `${s.biosVersion} de ${fmtDate(s.biosDate)} · modo ${s.biosMode || '?'}`], ['Secure Boot / TPM', `${s.secureBoot == null ? '?' : s.secureBoot ? 'ativo' : 'desativado'} / ${s.tpm ? 'TPM ' + s.tpm : '?'}`],
+    ['Processador', `${cpu.name} · ${cpu.cores} núcleos / ${cpu.threads} threads · ${cpu.maxMHz} MHz base · L2 ${cpu.l2KB} KB · L3 ${cpu.l3KB} KB · virtualização ${cpu.virtualization ? 'ativa' : 'desativada'}`],
+    ...(mem.modules || []).map(m => [`Memória ${m.slot}`, `${m.sizeGB} GB ${m.type || ''} ${m.formFactor || ''} ${m.speed || '?'} MHz ${m.voltageMV ? m.voltageMV + ' mV' : ''} · ${m.manufacturer || ''} ${m.part || ''} · S/N ${m.serial || '?'}`]),
+    ...(d.gpus || []).map((g, i) => [`Vídeo ${i + 1}`, `${g.name} · driver ${g.driverVersion} (${fmtDate(g.driverDate)}) · ${g.resolution || ''}`]),
+    ...(d.disks || []).map(k => [`Disco ${k.number}`, `${k.name} · ${k.media} ${k.bus} ${fmtGB(k.sizeGB)} · firmware ${k.firmware || '?'} · S/N ${k.serial || '?'}`]),
+    ['Windows', `${s.osName} ${s.osVersion} · build ${s.osBuild} · ${s.osArch} · instalado em ${fmtDate(s.installDate)}`],
+    ['Plano de energia', `${s.powerPlan || '?'} · inicialização rápida ${s.fastStartup == null ? '?' : s.fastStartup ? 'ativa' : 'desativada'}`],
+    ['Últimas atualizações', (s.hotfixes || []).join(', ') || '—'],
+    ['Antivírus', (d.antivirus || []).map(a => `${a.name} (${a.enabled ? 'ativo' : 'desativado'}, ${a.updated ? 'atualizado' : 'desatualizado'})`).join(', ') || '—'],
+    ['Usuário logado', s.userName],
+  ];
+  const specsTxt = specs.map(([k, v]) => `${k}: ${v ?? '—'}`).join('\n');
+  html.push(`<div class="card"><div class="eyebrow">Equipamento</div><h2>${esc(s.manufacturer)} ${esc(s.model)}</h2>
+    <div class="grid g4" style="margin:16px 0 18px">
+      <div class="stat"><b>${esc(mem.totalGB != null ? Math.round(mem.totalGB) + ' GB' : '—')}</b><span>Memória RAM</span></div>
+      <div class="stat"><b>${esc(cpu.cores ?? '—')}/${esc(cpu.threads ?? '—')}</b><span>Núcleos / threads</span></div>
+      <div class="stat"><b>${esc((d.disks || []).map(k => `${k.media} ${fmtGB(k.sizeGB)}`).join(' + ') || '—')}</b><span>Armazenamento</span></div>
+      <div class="stat"><b>${esc(s.osName?.replace('Microsoft ','') || '—')}</b><span>${esc(s.osVersion || '')} · build ${esc(s.osBuild)}</span></div>
+    </div>
+    <dl class="kv">
+      <dt>Processador</dt><dd>${esc(cpu.name)}</dd>
+      <dt>Placa de vídeo</dt><dd>${esc(gpuNames || '—')}</dd>
+      <dt>Memória</dt><dd>${(mem.modules || []).map(m => esc(`${m.sizeGB} GB ${m.type || ''} ${m.speed ? m.speed + ' MHz' : ''} ${m.manufacturer || ''}`.replace(/\s+/g,' '))).join(' + ') || '—'} · ${esc(mem.slotsUsed)} de ${esc(mem.slotsTotal || '?')} slots${mem.maxGB ? ' · suporta até ' + mem.maxGB + ' GB' : ''}</dd>
+      <dt>Windows instalado em</dt><dd>${fmtDate(s.installDate)} · última atualização ${fmtDate(s.lastUpdate)} · ${s.activated === true ? 'ativado' : s.activated === false ? 'não ativado' : 'ativação desconhecida'}</dd>
+      <dt>Ligado desde</dt><dd>${esc(s.lastBoot)} (${s.uptimeHours != null ? (s.uptimeHours >= 48 ? Math.round(s.uptimeHours/24) + ' dias' : Math.round(s.uptimeHours) + ' h') : '—'})</dd>
+    </dl>
+    ${more('Ver especificações completas', `<dl class="kv">${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v ?? '—')}</dd>`).join('')}</dl>`, `# Especificações\n${specsTxt}`)}
+  </div>`);
+
+  // Pontos de atenção
+  const issues = FINDINGS.filter(f => f.level !== 'ok');
+  html.push(`<div class="card"><div class="eyebrow">Pontos de atenção</div><h2>${issues.length ? plural(issues.length, 'item encontrado', 'itens encontrados') + '.' : 'Nada fora do normal.'}</h2>
+    <p class="muted small no-print">Clique num item para ver como resolver e os detalhes técnicos.</p>
+    <div style="margin-top:8px">${issues.map(f => findingHTML(f, d)).join('') || '<p class="muted">Nenhum problema detectado nos testes.</p>'}</div></div>`);
+
+  // Discos
+  html.push(`<div class="card"><div class="eyebrow">Armazenamento</div>${(d.disks || []).map(k => diskBlock(k, d)).join('') || '<p class="muted">Nenhum disco encontrado.</p>'}
+    ${(d.diskEventList || []).length ? more(`Ver ${d.diskEventList.length} eventos de disco/controladora`, pre(d.diskEventList.map(e => `[${e.time}] ${e.source} ID ${e.id} (${e.level})\n${e.message}`).join('\n\n')), '# Eventos de disco\n' + d.diskEventList.map(e => `[${e.time}] ${e.source} ID ${e.id}: ${e.message}`).join('\n')) : ''}</div>`);
+
+  html.push(sensorsCard(d));
+
+  // Bateria
+  const b = d.battery;
+  if (b) {
+    const hp = b.healthPct, lv = hp == null ? 'ok' : hp >= 80 ? 'ok' : hp >= 60 ? 'warn' : 'bad';
+    const word = hp == null ? 'Bateria encontrada' : hp >= 80 ? 'Bateria boa' : hp >= 60 ? 'Bateria desgastada' : 'Bateria ruim';
+    const hist = (b.history || []).length ? `<table><thead><tr><th>Data</th><th class="num">Capacidade</th><th class="num">Saúde</th></tr></thead><tbody>${b.history.map(h => `<tr><td>${fmtDate(h.date)}</td><td class="num">${(h.fullmWh/1000).toFixed(1).replace('.',',')} Wh</td><td class="num">${h.designmWh ? Math.round(h.fullmWh / h.designmWh * 100) : '—'}%</td></tr>`).join('')}</tbody></table>` : '';
+    html.push(`<div class="card"><div class="eyebrow">Bateria</div><h2>${word}${hp != null ? `: guarda ${hp}% da carga de quando era nova.` : '.'}</h2>
+      ${hp != null ? `<div class="bar ${lv}"><i style="width:${Math.min(100, hp)}%"></i></div>` : ''}
+      <div class="grid g4" style="margin-top:12px">
+        <div class="stat"><b>${esc(fmtDur(b.runtimeMin))}</b><span>Autonomia estimada (carga cheia)</span></div>
+        <div class="stat"><b>${b.cycles ? esc(b.cycles) : '—'}</b><span>Ciclos de carga</span></div>
+        <div class="stat"><b>${b.fullmWh ? (b.fullmWh/1000).toFixed(1).replace('.',',') + ' Wh' : '—'}</b><span>Capacidade atual</span></div>
+        <div class="stat"><b>${b.designmWh ? (b.designmWh/1000).toFixed(1).replace('.',',') + ' Wh' : '—'}</b><span>Capacidade original</span></div>
+      </div><p class="muted small" style="margin-top:12px">Carga agora: ${esc(b.chargePct ?? '—')}% · ${esc(b.manufacturer || '')} ${esc(b.chemistry || '')}</p>
+      ${more('Ver histórico e dados da bateria', hist + pre(batTech(b)), '# Bateria\n' + batTech(b))}</div>`);
+  }
+
+  // Estabilidade
+  const unexpected = sh.filter(x => x.type !== 'normal').length;
+  const TYPE = {normal:'Normal', abrupt:'Desligou de repente', button:'Botão de ligar', bsod:'Tela azul'};
+  const shRows = sh.slice().reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDate(x.date)} ${esc(x.time)}</td><td><span class="pill ${x.type === 'normal' ? 'mix' : x.type === 'bsod' ? 'bad' : 'warn'}">${TYPE[x.type]}</span>${x.code ? ' ' + esc(x.code) : ''}</td><td class="muted small">${esc((x.raw || '').replace(/\r?\n/g, ' ').slice(0, 260))}</td></tr>`).join('');
+  const ev = d.events || {};
+  const stabTxt = '# Desligamentos (30 dias)\n' + sh.map(x => `${x.date} ${x.time} ${TYPE[x.type]} ${x.code || ''} | ${(x.raw || '').replace(/\r?\n/g, ' ')}`).join('\n') +
+    '\n\n# Programas com erro\n' + (ev.appCrashList || []).map(c => `[${c.time}] ${c.app} ${c.appVersion} · ${c.module} ${c.moduleVersion} · 0x${c.exception}`).join('\n') +
+    '\n\n# Serviços que falharam\n' + (ev.serviceCrashes?.top || []).map(x => `${x.service}: ${x.count}×`).join('\n') +
+    '\n\n# Falhas do Windows Update\n' + (ev.updateFailures?.list || []).map(x => `[${x.time}] ${x.message.replace(/\r?\n/g, ' ')}`).join('\n');
+  html.push(`<div class="card"><div class="eyebrow">Estabilidade</div><h2>${plural(sh.length,'desligamento')} em 30 dias${unexpected ? ` (${unexpected} inesperado${unexpected > 1 ? 's' : ''})` : ''}.</h2>
+    ${chart(sh)}
+    <div class="legend"><span><i style="background:#a5b4fc"></i>Normal</span><span><i style="background:var(--warn)"></i>Desligou de repente</span><span><i style="background:#f59e0b"></i>Botão de ligar</span><span><i style="background:var(--bad)"></i>Tela azul</span><span><i style="background:#ececf2"></i>Dia sem desligamento</span></div>
+    <div class="grid g4" style="margin-top:16px">
+      <div class="stat"><b>${d.stability != null ? String(d.stability).replace('.',',') : '—'}</b><span>Índice de estabilidade (0–10)</span></div>
+      <div class="stat"><b>${esc(ev.whea?.count ?? 0)}</b><span>Erros de hardware (WHEA)</span></div>
+      <div class="stat"><b>${esc(ev.appCrashes?.count ?? 0)}</b><span>Programas que fecharam com erro</span></div>
+      <div class="stat"><b>${esc(ev.serviceCrashes?.count ?? 0)}</b><span>Falhas de serviços</span></div>
+    </div>
+    ${more('Ver todos os desligamentos e falhas', `<table><thead><tr><th>Quando</th><th>Tipo</th><th>Registro do Windows</th></tr></thead><tbody>${shRows || '<tr><td colspan="3" class="muted">Nenhum</td></tr>'}</tbody></table>
+      ${(ev.appCrashList || []).length ? `<h5>Programas que fecharam com erro</h5>${pre(ev.appCrashList.map(c => `[${c.time}] ${c.app} ${c.appVersion} · módulo ${c.module} ${c.moduleVersion} · exceção 0x${c.exception}`).join('\n'))}` : ''}
+      ${(ev.serviceCrashes?.top || []).length ? `<h5>Serviços que falharam</h5>${pre(ev.serviceCrashes.top.map(x => `${x.service}: ${x.count}× (último ${x.last})`).join('\n'))}` : ''}
+      ${(ev.updateFailures?.list || []).length ? `<h5>Falhas do Windows Update</h5>${pre(ev.updateFailures.list.map(x => `[${x.time}] ${x.message}`).join('\n\n'))}` : ''}`, stabTxt)}
+  </div>`);
+
+  // Parte por parte
+  html.push(`<div class="card"><div class="eyebrow">O resto do computador</div><h2>Parte por parte.</h2><div class="parts">${AREAS.filter(([a]) => a !== 'battery' || d.battery).map(([a, label]) => {
+    const fs = FINDINGS.filter(f => f.area === a);
+    const lv = fs.some(f => f.level === 'bad') ? 'bad' : fs.length ? 'warn' : 'ok';
+    const txt = fs.length ? fs.map(f => esc(f.title)).join('<br>') : esc(areaOk(a, d));
+    const body = fs.length ? fs.map(f => `<h5>${esc(f.title)}</h5><p class="small">${esc(f.detail)}</p>${f.fix.length ? `<ol class="fix">${f.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`).join('') + pre(fs.map(f => f.tech).filter(Boolean).join('\n\n')) : pre(areaTech(a, d));
+    const copy = `# ${label}\n${pcSummary(d)}\n\n` + (fs.length ? fs.map(f => findingText(f, d)).join('\n') : areaTech(a, d));
+    return `<details class="part"><summary><b>${label}</b><span class="muted">${txt}</span><span class="pill ${lv}">${LEVEL[lv]}</span><span class="chev">›</span></summary><div class="more-body">${body}<div class="row no-print" style="margin-top:10px"><button class="btn ghost sm" onclick="copyStash(${stash(copy)})">Copiar para IA</button></div></div></details>`;
+  }).join('')}</div></div>`);
+
+  // Upgrades
+  const ups = upgrades(d);
+  html.push(`<div class="card"><div class="eyebrow">Upgrades possíveis</div><h2>Tudo o que dá para melhorar.</h2>${ups.length ? `<table><tbody>${ups.map(u => `<tr><td style="width:140px"><span class="pill ${u.rec ? 'info' : 'mix'}">${u.rec ? 'Recomendado' : 'Opcional'}</span></td><td><b>${esc(u.title)}</b><br><span class="muted small">${esc(u.detail)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nenhum upgrade necessário.</p>'}</div>`);
+
+  if ((d.programs || []).length) html.push(`<div class="card"><div class="eyebrow">Programas instalados</div><h2>${plural(d.programs.length, 'programa')}.</h2><details><summary class="no-print">ver a lista</summary>${programsTable(d.programs)}</details></div>`);
+  html.push(`<div id="d-tests"></div>`);
+  html.push(`<div class="card"><div class="eyebrow">Observações do técnico</div><textarea id="notes" class="no-print" placeholder="Sintomas relatados pelo cliente e anotações. Vão no laudo salvo e no texto copiado para IA…"></textarea><div id="notes-print"></div></div>`);
+
+  $('#d-report').innerHTML = html.join('');
+  $('#d-report').style.display = '';
+  renderTestsInReport();
+  scrollTo(0, 0);
+}
+
+function areaTech(a, d) {
+  const s = d.system || {}, cpu = d.cpu || {}, mem = d.memory || {};
+  switch (a) {
+    case 'windows': return `${s.osName} ${s.osVersion} build ${s.osBuild} · instalado ${s.installDate} · ativado ${s.activated} · BIOS ${s.biosMode} · Secure Boot ${s.secureBoot ?? '?'} · TPM ${s.tpm ?? '?'}\nÚltimas atualizações: ${(s.hotfixes || []).join(', ')}\nReinicialização pendente: ${s.pendingReboot} · ligado há ${s.uptimeHours} h`;
+    case 'cpu': return `${cpu.name} · ${cpu.cores}/${cpu.threads} · base ${cpu.maxMHz} MHz · uso ${cpu.loadPct}% · temperatura ${cpu.tempC ?? 'sem sensor'} · eventos de limitação ${cpu.throttleEvents}`;
+    case 'mem': return (mem.modules || []).map(m => `${m.slot}: ${m.sizeGB} GB ${m.type || ''} ${m.speed} MHz ${m.manufacturer || ''} ${m.part || ''}`).join('\n') + `\nEm uso: ${mem.usedPct}% · último teste do Windows: ${mem.diagResult ? fmtDate(mem.diagResult.date) + (mem.diagResult.ok ? ' sem erros' : ' COM ERROS') : 'nunca'}`;
+    case 'disk': return (d.disks || []).map(diskTech).join('\n\n');
+    case 'gpu': return (d.gpus || []).map(g => `${g.name} · driver ${g.driverVersion} (${g.driverDate}) · status ${g.status}`).join('\n') + `\nTravamentos do driver (4101): ${d.gpuResets}`;
+    case 'battery': return d.battery ? batTech(d.battery) : '';
+    case 'power': return `Índice de estabilidade: ${d.stability ?? '?'} · WHEA: ${d.events?.whea?.count ?? 0} · Minidumps: ${d.events?.minidumps ?? 0} · plano de energia: ${s.powerPlan ?? '?'}`;
+    case 'drivers': return (d.devices || []).length ? d.devices.map(x => `${x.name} · código ${x.code} · ${x.id}`).join('\n') : 'Nenhum dispositivo com erro.';
+    case 'security': return (d.antivirus || []).map(a => `${a.name}: ${a.enabled ? 'ativo' : 'desativado'}, ${a.updated ? 'atualizado' : 'desatualizado'}`).join('\n');
+    case 'apps': return `Inicialização (${d.startupCount}):\n${(d.startup || []).join('\n')}\n\nProcessos que mais usam memória:\n${(d.topProcesses || []).map(p => `${p.name}: ${p.memMB} MB`).join('\n')}`;
+  }
+  return '';
+}
+
+function diskBlock(k, d) {
+  const lv = (k.health === 'Unhealthy' || (k.wearPct ?? 0) >= 90) ? 'bad' : (k.health === 'Warning' || (k.wearPct ?? 0) >= 70) ? 'warn' : 'ok';
+  const word = {ok:'saudável', warn:'em atenção', bad:'com defeito'}[lv];
+  const vols = (d.volumes || []).filter(v => (k.letters || []).includes(v.letter));
+  const chip = (lvl, t) => `<span class="pill ${lvl}">${esc(t)}</span>`;
+  const chips = [chip(k.health === 'Healthy' ? 'ok' : k.health === 'Unknown' ? 'mix' : lv, 'SMART: ' + ({Healthy:'OK',Warning:'alerta',Unhealthy:'falha',Unknown:'desconhecido'}[k.health] || k.health))];
+  if (k.tempC != null) chips.push(chip(k.tempC >= 70 ? 'warn' : 'ok', `${k.tempC} °C`));
+  if (k.wearPct != null) chips.push(chip(k.wearPct >= 70 ? 'warn' : 'ok', `Desgaste ${k.wearPct}%`));
+  if (k.powerOnHours) chips.push(chip('mix', `${k.powerOnHours.toLocaleString('pt-BR')} h ligado`));
+  const unc = (k.readErrorsUncorrected || 0) + (k.writeErrorsUncorrected || 0);
+  if (k.readErrorsUncorrected != null || k.writeErrorsUncorrected != null) chips.push(chip(unc ? 'bad' : 'ok', `${unc} erros não corrigidos`));
+  if (k.isSystem) chips.push(chip('info', 'Disco do Windows'));
+  const canTest = vols.length && k.bus !== 'USB';
+  return `<div class="disk"><h2>${esc(k.media === 'Desconhecido' ? 'Disco' : k.media)} de ${fmtGB(k.sizeGB)}: ${word}.</h2>
+    <p class="muted small">${esc(k.name)} · ${esc(k.bus)} · disco ${k.number}${k.firmware ? ' · firmware ' + esc(k.firmware) : ''}</p>
+    <div class="chips">${chips.join('')}</div>
+    ${vols.map(v => { const used = v.sizeGB ? (1 - v.freeGB / v.sizeGB) * 100 : 0; return `<div class="small"><b>${esc(v.letter)}:</b> ${esc(v.label || '')} — ${fmtGB(v.freeGB)} livres de ${fmtGB(v.sizeGB)}</div><div class="bar ${used > 90 ? 'bad' : used > 85 ? 'warn' : ''}"><i style="width:${used.toFixed(0)}%"></i></div>`; }).join('')}
+    ${canTest ? `<div class="row no-print" style="margin-top:8px"><button class="btn ghost" onclick="diskTest(this,'${esc(vols[0].letter)}','${esc(k.media)}','${esc(k.bus)}')">Testar velocidade de leitura</button><span class="muted small">Leva até 1 minuto.</span></div>` : ''}
+    <div class="disk-speed small" style="margin-top:6px"></div>
+    ${more('Ver dados SMART completos', pre(diskTech(k)), `# Disco\n${pcSummary(d)}\n\n${diskTech(k)}`)}</div>`;
+}
+
+async function saveReport() {
+  const s = DATA?.system || {};
+  const notes = $('#notes')?.value || '';
+  const clone = $('#d-report').cloneNode(true);
+  clone.querySelectorAll('.no-print').forEach(n => n.remove());
+  const np = clone.querySelector('#notes-print');
+  if (np) { if (notes.trim()) np.innerHTML = `<p style="white-space:pre-wrap">${esc(notes)}</p>`; else np.closest('.card').remove(); }
+  const css = $('#app-css').textContent;
+  const raw = `<details class="more card"><summary>Dados brutos (JSON) para análise</summary><div class="out">${esc(fullAIText())}</div></details>`;
+  const doc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laudo ${esc(s.computerName)} ${esc(DATA.generatedAt)}</title><style>${css}</style></head><body class="report"><main>${clone.innerHTML}${raw}</main></body></html>`;
+  const name = `laudo-${s.computerName || 'pc'}-${(DATA.generatedAt || '').replace(/[: ]/g, '-')}`;
+  try { const r = await api('/api/report/save', {name, html: doc}); toast('Laudo salvo em ' + r.path); api('/api/report/open'); }
+  catch (e) { toast('Não foi possível salvar: ' + e.message); }
+}
+addEventListener('beforeprint', () => document.querySelectorAll('#d-report details').forEach(x => { x.dataset.wasOpen = x.open; x.open = true; }));
+addEventListener('afterprint', () => document.querySelectorAll('#d-report details').forEach(x => { x.open = x.dataset.wasOpen === 'true'; }));
+
+/* =================== TESTES (memória e energia) =================== */
+const TESTS = {mem: null, power: null};
+
+async function runJob(type, mode, box, onDone) {
+  const prog = box.querySelector('.job-prog'), phase = box.querySelector('.job-phase'), btn = box.querySelector('.job-start'), cancel = box.querySelector('.job-cancel');
+  btn.disabled = true; cancel.style.display = ''; prog.parentElement.style.display = ''; phase.textContent = 'Iniciando…';
+  box.querySelector('.job-out').innerHTML = '';
+  try {
+    const {id} = await api('/api/job/start', {type, mode});
+    while (true) {
+      await new Promise(r => setTimeout(r, 1000));
+      const j = await api('/api/job/status', {id});
+      prog.style.width = Math.round((j.progress || 0) * 100) + '%';
+      phase.textContent = j.phase || '';
+      if (!j.running) {
+        if (j.error) throw new Error(j.error);
+        onDone(j.result);
+        break;
+      }
+    }
+  } catch (e) { box.querySelector('.job-out').innerHTML = `<div class="notice">${esc(e.message)}</div>`; }
+  finally { btn.disabled = false; cancel.style.display = 'none'; prog.parentElement.style.display = 'none'; phase.textContent = ''; }
+}
+document.querySelectorAll('.job-cancel').forEach(b => b.onclick = () => api('/api/job/cancel'));
+const modeOf = box => box.querySelector('input[type=radio]:checked')?.value || 'quick';
+
+// ---- Memória
+function memText(r) {
+  return `Resultado: ${r.errors ? r.errors + ' ERROS encontrados' : 'nenhum erro'}${r.cancelled ? ' (teste interrompido)' : ''}\nTestado: ${r.testedGB} GB de ${r.totalGB} GB (${r.testedPct}% da RAM) · memória travada na RAM física: ${r.locked ? 'sim' : 'não'}\nPassadas: ${r.passes} · testes: ${r.tests.join(', ')} · duração ${r.seconds}s · banda ~${r.bandwidthGBs} GB/s` +
+    (r.errorList?.length ? '\nErros:\n' + r.errorList.map(e => `${e.test} · offset ${e.offsetMB} MB · ${e.address} · esperado ${e.expected} · lido ${e.got} · bits diferentes ${e.bitsDiff}`).join('\n') : '');
+}
+function memHTML(r, compact) {
+  const lv = r.errors ? 'bad' : r.cancelled ? 'warn' : 'ok';
+  const title = r.errors ? `Memória com defeito: ${plural(r.errors, 'erro encontrado', 'erros encontrados')}.` : r.cancelled ? 'Teste interrompido antes do fim.' : 'Memória funcionando: nenhum erro.';
+  const fix = r.errors ? ['Teste cada pente sozinho para achar o defeituoso (rode este teste com um pente por vez).', 'Limpe os contatos com borracha e troque de slot.', 'Desative XMP/DOCP/overclock na BIOS e teste de novo.', 'Confirme com o Teste de memória do Windows (aba Ferramentas) ou MemTest86 no boot.', 'Troque o pente com defeito.'] :
+    ['Este teste cobre a memória livre do Windows; a parte usada pelo sistema fica de fora.', `Cobertura desta vez: ${r.testedPct}% da RAM.`, 'Para 100% de cobertura, use o Teste de memória do Windows (aba Ferramentas) ou MemTest86 no boot.'];
+  return `<div class="res-head"><span class="face sm ${lv}">${r.errors ? '!' : '✓'}</span><div><h3>${esc(title)}</h3><p class="muted small">${r.testedGB} GB testados de ${r.totalGB} GB (${r.testedPct}%) · ${plural(r.passes,'passada')} · ${Math.round(r.seconds)} s</p></div></div>
+    ${compact ? '' : `<ol class="fix">${fix.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}
+    ${more('Ver detalhes do teste de memória', (r.errorList?.length ? `<table><thead><tr><th>Teste</th><th>Posição</th><th>Esperado</th><th>Lido</th><th>Bits</th></tr></thead><tbody>${r.errorList.map(e => `<tr><td>${esc(e.test)}</td><td>${e.offsetMB} MB</td><td class="mono">${e.expected}</td><td class="mono">${e.got}</td><td class="mono">${e.bitsDiff}</td></tr>`).join('')}</tbody></table>` : '') + pre(memText(r)), `# Teste de memória\n${DATA ? pcSummary(DATA) + '\n' : ''}${memText(r)}`)}`;
+}
+$('#m-start').onclick = () => {
+  if (!confirm('O teste usa quase toda a memória livre. Feche os programas abertos. Continuar?')) return;
+  const box = $('#m-box');
+  runJob('memtest', modeOf(box), box, r => { TESTS.mem = r; box.querySelector('.job-out').innerHTML = memHTML(r); renderTestsInReport(); });
+};
+
+// ---- Energia
+function powerAnalyze(r) {
+  const S = r.samples || [];
+  const ph = p => S.filter(s => s.phase === p);
+  const vals = (a, f) => a.map(f).filter(x => x != null && !isNaN(x));
+  const avg = (a, f) => { const v = vals(a, f); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const mx = (a, f) => { const v = vals(a, f); return v.length ? Math.max(...v) : null; };
+  const idle = ph('idle'), load = ph('load');
+  const base = S.find(s => s.baseMHz)?.baseMHz;
+  const early = load.slice(1, Math.max(3, Math.ceil(load.length * 0.2)));
+  const late = load.slice(Math.floor(load.length * 0.6));
+  const pE = avg(early, s => s.perfPct), pL = avg(late, s => s.perfPct), pAvg = avg(load, s => s.perfPct), util = avg(load, s => s.utilPct);
+  const tMax = mx(S, s => s.tempC), tIdle = avg(idle, s => s.tempC);
+  const hasBat = S.some(s => s.battery);
+  const items = [];
+  const it = (lv, t, why) => items.push({lv, t, why});
+  const mhz = p => base && p != null ? Math.round(base * p / 100) + ' MHz' : (p != null ? Math.round(p) + '%' : '—');
+  const onBattery = hasBat && load.some(s => s.ac === false);
+  if (!r.cancelled) it('ok', `Ficou estável com o processador em carga máxima por ${Math.round(r.loadSec / 60)} min.`, 'Não desligou nem travou durante a carga.');
+  if (util != null && util < 85) it('warn', `A carga chegou a ${Math.round(util)}% de uso.`, 'Algum limite impediu os 100%; o resultado vale como parcial.');
+  if (pAvg != null) {
+    const drop = pE && pL ? (1 - pL / pE) * 100 : 0;
+    if (pL != null && pL < 60) it(onBattery ? 'warn' : 'bad', `Sob carga o processador caiu para ${mhz(pL)} (${Math.round(pL)}% da frequência base).`, onBattery ? 'Na bateria o Windows limita o processador; repita com o carregador ligado.' : 'Limitação forte: superaquecimento, fonte/carregador fraco ou plano de energia em economia.');
+    else if (drop > 25) it('warn', `O desempenho caiu ${Math.round(drop)}% depois de alguns segundos de carga (${mhz(pE)} → ${mhz(pL)}).`, 'Típico de aquecimento: o processador reduz a velocidade para não passar da temperatura máxima.');
+    else it('ok', `Manteve ${mhz(pL ?? pAvg)} sob carga (${Math.round(pL ?? pAvg)}% da base).`, 'Sem queda relevante de desempenho.');
+  }
+  if (tMax != null) {
+    if (tMax >= 95) it('bad', `Temperatura chegou a ${tMax} °C.`, 'Acima do seguro: limpeza e pasta térmica urgentes.');
+    else if (tMax >= 85) it('warn', `Temperatura chegou a ${tMax} °C.`, 'Alta; uma limpeza interna deve ajudar.');
+    else it('ok', `Temperatura máxima ${tMax} °C (repouso ~${Math.round(tIdle ?? tMax)} °C).`, 'Dentro do normal.');
+  } else { const st = sensorStatus(); it('info', 'Sem leitura de temperatura do processador neste teste.', st.ok ? 'O sensor não respondeu; o desempenho sob carga serve como indicador de aquecimento.' : st.html.replace(/<[^>]+>/g, '').replace(/(Instalar \.NET 4\.8|Instalar driver PawnIO|Verificar de novo)/g, '').trim()); }
+  const gMax = mx(S, s => s.gpuTempC), cpW = mx(load, s => s.cpuPowerW);
+  if (gMax != null && gMax >= 90) it('warn', `Placa de vídeo chegou a ${gMax} °C.`, 'Quente; verifique limpeza e ventoinhas da placa de vídeo.');
+  if (cpW != null) it('info', `Consumo do processador sob carga: até ${Math.round(cpW)} W.`, '');
+  const railMin = k => { const v = vals(load, s => s[k]); return v.length ? Math.min(...v) : null; };
+  const railIdle = k => avg(idle, s => s[k]);
+  const rails = RAILS.filter(([k]) => railMin(k) != null);
+  if (rails.length) {
+    const probs = railCheck({}, railMin);
+    probs.forEach(p => it(p.lv, p.title + ' sob carga.', p.detail));
+    rails.forEach(([k, nom, label]) => { const a = railIdle(k), m = railMin(k); if (a != null && m != null && (a - m) / nom > 0.03) it('warn', `A tensão ${label} caiu de ${a.toFixed(2)} V para ${m.toFixed(2)} V sob carga.`, 'Queda acima de 3% indica fonte cansada ou subdimensionada.'); });
+    if (!probs.length) it('ok', `Tensões da fonte estáveis sob carga (${rails.map(([k, , label]) => `${label}: ${railMin(k).toFixed(2)} V`).join(' · ')}).`, 'Leitura do sensor da placa-mãe; confirme com multímetro se houver suspeita.');
+  }
+  if (r.throttleEvents > 0) it('warn', `O firmware limitou o processador ${plural(r.throttleEvents,'vez','vezes')} durante o teste.`, 'Evento Kernel-Processor-Power 37: limite térmico ou de energia.');
+  let bat = null;
+  if (hasBat) {
+    const W = mw => mw != null ? (mw / 1000) : null;
+    const acSeq = S.map(s => s.ac).filter(x => x != null);
+    const dropped = acSeq.includes(true) && acSeq.indexOf(false) > acSeq.indexOf(true);
+    const loadAC = load.filter(s => s.ac);
+    const disOnAC = avg(loadAC.filter(s => !s.charging), s => s.dischargeRate);
+    const chIdle = avg(idle.filter(s => s.ac && s.charging), s => s.chargeRate), chLoad = avg(load.filter(s => s.ac && s.charging), s => s.chargeRate);
+    const disIdle = avg(idle.filter(s => s.ac === false), s => s.dischargeRate), disLoad = avg(load.filter(s => s.ac === false), s => s.dischargeRate);
+    const rem = S.map(s => s.remaining).filter(x => x != null);
+    bat = {dropped, disOnAC: W(disOnAC), chIdle: W(chIdle), chLoad: W(chLoad), disIdle: W(disIdle), disLoad: W(disLoad), remStart: rem[0], remEnd: rem[rem.length - 1]};
+    if (dropped) it('bad', 'O carregador desconectou durante o teste.', 'Mau contato no conector/cabo, ou o carregador desliga quando a carga aumenta.');
+    if (bat.disOnAC > 1) it('bad', `Mesmo na tomada, a bateria descarregou ${bat.disOnAC.toFixed(1)} W sob carga.`, 'O carregador não fornece potência suficiente: fraco, paralelo ou de modelo errado.');
+    else if (loadAC.length && !dropped) it('ok', 'O carregador sustentou o notebook em carga máxima.', bat.chLoad ? `Ainda sobrou energia para carregar a bateria a ${bat.chLoad.toFixed(1)} W.` : 'Sem descarga da bateria na tomada.');
+    if (bat.disIdle) { const remWh = (bat.remEnd || 0) / 1000; it('info', `Na bateria: consumo de ${bat.disIdle.toFixed(1)} W em repouso${bat.disLoad ? ` e ${bat.disLoad.toFixed(1)} W em carga máxima` : ''}.`, `Com a carga atual (${remWh.toFixed(1)} Wh), dura cerca de ${fmtDur(Math.round(remWh / bat.disIdle * 60))} em uso leve${bat.disLoad ? ' e ' + fmtDur(Math.round(remWh / bat.disLoad * 60)) + ' em uso pesado' : ''}.`); }
+    if (!loadAC.length && !bat.disIdle) it('info', 'Rode com o carregador ligado para testar o carregador, e sem ele para medir a autonomia.', '');
+  } else {
+    if (!rails.length) it('info', 'Desktop: sem leitura das tensões da fonte nesta placa-mãe; o teste verifica se ela aguenta o processador em 100%.', 'Fonte com defeito costuma desligar ou reiniciar o PC durante o teste. Para carga total, rode junto um teste de placa de vídeo (ex.: FurMark).');
+  }
+  const lv = items.some(i => i.lv === 'bad') ? 'bad' : items.some(i => i.lv === 'warn') ? 'warn' : 'ok';
+  const title = r.cancelled ? 'Teste de energia interrompido.' : lv === 'bad' ? 'Problema de energia ou temperatura encontrado.' : lv === 'warn' ? 'Energia ok, com pontos de atenção.' : 'Energia e temperatura ok sob carga máxima.';
+  return {lv, title, items, base, pE, pL, pAvg, util, tMax, bat, hasBat};
+}
+function powerText(r) {
+  const a = powerAnalyze(r);
+  return `Resultado: ${a.title}\nModo: ${r.mode} · repouso ${r.idleSec}s · carga ${r.loadSec}s em ${r.threads} threads · esfriamento ${r.coolSec}s\n` + a.items.map(i => `- [${i.lv}] ${i.t} ${i.why}`).join('\n') +
+    `\nEventos durante o teste:\n${(r.powerEvents || []).join('\n') || 'nenhum'}\n\nAmostras (t s | fase | desempenho % | uso % | CPU °C | CPU W | GPU °C | 12V | 5V | 3.3V | AC | carregando | carga mW | descarga mW | restante mWh):\n` +
+    (r.samples || []).map(s => [s.t, s.phase, s.perfPct, s.utilPct, s.tempC ?? '', s.cpuPowerW ?? '', s.gpuTempC ?? '', s.v12 ?? '', s.v5 ?? '', s.v33 ?? '', s.ac ?? '', s.charging ?? '', s.chargeRate ?? '', s.dischargeRate ?? '', s.remaining ?? ''].join(' | ')).join('\n');
+}
+function lineChart(S, f, label, color, unit, r) {
+  const pts = S.map(s => [s.t, f(s)]).filter(p => p[1] != null);
+  if (pts.length < 2) return '';
+  const W = 600, H = 120, tMax = r.idleSec + r.loadSec + r.coolSec;
+  const vMin = unit === 'V' ? Math.min(...pts.map(p => p[1])) * 0.98 : 0;
+  const vMax = (Math.max(...pts.map(p => p[1])) * (unit === 'V' ? 1.02 : 1.1)) || 1;
+  const x = t => (t / tMax * W).toFixed(1), y = v => (H - (v - vMin) / ((vMax - vMin) || 1) * H).toFixed(1);
+  const band = `<rect x="${x(r.idleSec)}" y="0" width="${x(r.loadSec)}" height="${H}" fill="var(--warn-soft)"/>`;
+  return `<div class="small muted" style="margin-top:12px">${esc(label)} (${unit === 'V' ? 'mín. ' + Math.min(...pts.map(p => p[1])).toFixed(2) + ' · ' : ''}máx. ${unit === 'V' ? Math.max(...pts.map(p => p[1])).toFixed(2) : Math.round(Math.max(...pts.map(p => p[1])))} ${unit})</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:110px;display:block;border-radius:8px;background:#f8f8fb">${band}<polyline fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts.map(p => x(p[0]) + ',' + y(p[1])).join(' ')}"/></svg>`;
+}
+function powerHTML(r, compact) {
+  const a = powerAnalyze(r), S = r.samples || [];
+  const charts = lineChart(S, s => s.perfPct, 'Desempenho do processador (% da frequência base)', 'var(--accent)', '%', r) +
+    lineChart(S, s => s.tempC, 'Temperatura do processador', 'var(--bad)', '°C', r) +
+    lineChart(S, s => s.cpuPowerW, 'Consumo do processador', 'var(--hw)', 'W', r) +
+    lineChart(S, s => s.gpuTempC, 'Temperatura da placa de vídeo', 'var(--sw)', '°C', r) +
+    lineChart(S, s => s.v12, 'Tensão +12 V da fonte', 'var(--ok)', 'V', r) +
+    (a.hasBat ? lineChart(S, s => (s.ac === false && s.dischargeRate) ? s.dischargeRate / 1000 : null, 'Consumo da bateria', 'var(--warn)', 'W', r) : '');
+  return `<div class="res-head"><span class="face sm ${a.lv}">${a.lv === 'ok' ? '✓' : '!'}</span><div><h3>${esc(a.title)}</h3><p class="muted small">${r.mode === 'full' ? 'Completo' : 'Rápido'} · ${Math.round(r.loadSec / 60)} min em carga máxima · ${r.threads} threads</p></div></div>
+    ${a.items.map(i => `<div class="res-line"><span class="pill ${i.lv}">${{ok:'OK',warn:'Atenção',bad:'Problema',info:'Info'}[i.lv]}</span><div style="flex:1">${esc(i.t)}${i.why ? `<br><span class="muted small">${esc(i.why)}</span>` : ''}</div></div>`).join('')}
+    ${compact ? '' : charts}
+    ${more('Ver todas as medições', (compact ? charts : '') + `<p class="small muted">A faixa laranja nos gráficos é o período de carga máxima.</p>` + pre(powerText(r)), `# Teste de energia\n${DATA ? pcSummary(DATA) + '\n' : ''}${powerText(r)}`)}`;
+}
+$('#e-start').onclick = () => {
+  const box = $('#e-box');
+  runJob('powertest', modeOf(box), box, r => { TESTS.power = r; box.querySelector('.job-out').innerHTML = powerHTML(r); renderTestsInReport(); });
+};
+
+function renderTestsInReport() {
+  const el = $('#d-tests');
+  if (!el) return;
+  el.innerHTML = (TESTS.mem || TESTS.power) ? `<div class="card"><div class="eyebrow">Testes realizados</div>${TESTS.mem ? `<h5>Memória RAM</h5>${memHTML(TESTS.mem, true)}` : ''}${TESTS.power ? `<h5 style="margin-top:18px">Energia e temperatura</h5>${powerHTML(TESTS.power, true)}` : ''}</div>` : '';
+}
+
+function showInterrupted(m) {
+  const el = $('#t-interrupted');
+  if (!m) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = `<b>O último teste de energia não terminou</b> (iniciado em ${esc(m.started)}). Se o computador desligou ou travou durante o teste, isso é um forte indício de fonte/carregador fraco ou superaquecimento. <button class="btn ghost sm" onclick="api('/api/power/clear').then(() => { INFO.interruptedPowerTest = null; showInterrupted(null); })">Dispensar aviso</button>`;
+}
+
+/* =================== LIMPEZA =================== */
+let cleanLoaded = false, CLEAN = [];
+async function cleanScan() {
+  cleanLoaded = true;
+  const tb = $('#c-table tbody');
+  tb.innerHTML = `<tr><td></td><td colspan="3" class="muted"><span class="spinner"></span> Calculando o tamanho de cada item…</td></tr>`;
+  $('#c-scan').disabled = $('#c-run').disabled = true;
+  try {
+    const prev = new Set(CLEAN.length ? CLEAN.filter(t => t._on).map(t => t.id) : []);
+    CLEAN = await api('/api/clean/scan');
+    CLEAN.forEach(t => t._on = prev.size ? prev.has(t.id) : t.default);
+    tb.innerHTML = CLEAN.map((t, i) => `<tr><td><input type="checkbox" data-i="${i}" ${t._on ? 'checked' : ''}></td><td><b>${esc(t.name)}</b><br><span class="muted small">${esc(t.desc)}</span></td><td class="num">${t.files.toLocaleString('pt-BR')}</td><td class="num">${fmtBytes(t.size)}</td></tr>`).join('');
+    tb.querySelectorAll('input').forEach(c => c.onchange = () => { CLEAN[c.dataset.i]._on = c.checked; cleanTotal(); });
+    cleanTotal();
+  } catch (e) { tb.innerHTML = `<tr><td></td><td colspan="3">Falha: ${esc(e.message)}</td></tr>`; }
+  finally { $('#c-scan').disabled = $('#c-run').disabled = false; }
+}
+function cleanTotal() {
+  const sel = CLEAN.filter(t => t._on);
+  $('#c-total').textContent = `${plural(sel.length,'item selecionado','itens selecionados')} · ${fmtBytes(sel.reduce((a, t) => a + t.size, 0))}`;
+  $('#c-all').checked = sel.length === CLEAN.length;
+}
+$('#c-all').onchange = e => { CLEAN.forEach(t => t._on = e.target.checked); $('#c-table tbody').querySelectorAll('input').forEach(c => c.checked = e.target.checked); cleanTotal(); };
+$('#c-scan').onclick = cleanScan;
+$('#c-run').onclick = async () => {
+  const ids = CLEAN.filter(t => t._on).map(t => t.id);
+  if (!ids.length) return toast('Selecione pelo menos um item.');
+  const btn = $('#c-run'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Limpando…';
+  try {
+    const res = await api('/api/clean/run', {ids}) || [];
+    const freed = res.reduce((a, r) => a + r.freed, 0), skipped = res.reduce((a, r) => a + r.skipped, 0);
+    $('#c-result').innerHTML = `<div class="notice" style="background:var(--ok-soft);color:var(--ok)"><b>${fmtBytes(freed)} liberados.</b> ${skipped ? plural(skipped, 'arquivo em uso foi pulado', 'arquivos em uso foram pulados') + ' (normal).' : ''}</div>` +
+      res.map(r => `<div class="res-line"><span class="pill ok">✓</span><span style="flex:1">${esc(r.name)}</span><span class="muted small">${r.deleted.toLocaleString('pt-BR')} arquivos · ${fmtBytes(r.freed)}${r.skipped ? ' · ' + r.skipped + ' em uso' : ''}</span></div>`).join('');
+    await cleanScan();
+  } catch (e) { toast('Falha na limpeza: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Limpar selecionados'; }
+};
+
+/* =================== REDE =================== */
+function stepsHTML(res) {
+  return res.map(r => `<div class="res-line"><span class="pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span><div style="flex:1">${esc(r.label)}${r.output ? `<details><summary>detalhes</summary><div class="out">${esc(r.output)}</div></details>` : ''}</div></div>`).join('');
+}
+async function busy(btn, label, fn) {
+  const old = btn.textContent; btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${label}`;
+  try { await fn(); } catch (e) { toast('Falha: ' + e.message); } finally { btn.disabled = false; btn.textContent = old; }
+}
+$('#n-flush').onclick = e => busy(e.target, 'Limpando…', async () => {
+  const r = await api('/api/net/flush', {renew: $('#n-renew').checked});
+  $('#n-flush-out').innerHTML = stepsHTML(r);
+});
+$('#n-reset').onclick = e => {
+  if (!confirm('Resetar a rede? A conexão vai cair e será preciso reiniciar o computador.')) return;
+  busy(e.target, 'Resetando…', async () => {
+    const r = await api('/api/net/reset', {adapters: $('#n-adapters').checked, firewall: $('#n-firewall').checked});
+    $('#n-reset-out').innerHTML = stepsHTML(r) + `<div class="row" style="margin-top:12px"><span class="muted small" style="flex:1">Reinicie para concluir o reset.</span><button class="btn danger" onclick="reboot()">Reiniciar agora</button></div>`;
+  });
+};
+function reboot() { if (confirm('Reiniciar o computador em 10 segundos? Salve o que estiver aberto.')) api('/api/reboot').then(() => toast('Reiniciando em 10 segundos…')).catch(e => toast(e.message)); }
+
+$('#n-test').onclick = e => busy(e.target, 'Testando…', async () => {
+  const r = await api('/api/net/test');
+  const L = [];
+  const line = (ok, title, detail) => L.push({ok, title, detail});
+  const ad = r.adapters || [];
+  line(ad.length > 0, 'Placa de rede conectada', ad.length ? ad.map(a => `${a.name} (${a.desc}) · ${a.speed}${a.wifi && r.wifi ? ` · Wi-Fi "${r.wifi.ssid}" sinal ${r.wifi.signalPct}%` : ''}`).join(' | ') : 'Nenhuma placa física conectada: ' + (r.allAdapters || []).map(a => `${a.name} = ${a.status}`).join(', '));
+  const ips = [].concat(...ad.map(a => a.ipv4));
+  line(ips.length > 0 && !r.apipa, 'Endereço IP recebido do roteador', r.apipa ? 'IP 169.254.x.x: o roteador não entregou IP (DHCP). Reinicie o roteador ou use a limpeza de rede.' : ips.join(', ') || 'Sem IP');
+  const pg = r.pingGateway;
+  line(pg && pg.received > 0, 'Roteador responde', pg ? `${pg.host}: ${pg.received}/4 respostas${pg.avgMs != null ? ', ' + pg.avgMs + ' ms' : ''}` : 'Sem gateway configurado');
+  const pi = [r.pingInternet, r.pingInternet2].filter(Boolean);
+  const best = pi.sort((a, b) => b.received - a.received)[0];
+  line(best && best.received > 0, 'Internet responde', pi.map(p => `${p.host}: ${p.received}/4${p.avgMs != null ? ', ' + p.avgMs + ' ms' : ''}`).join(' · '));
+  line(r.dns?.ok, 'DNS funcionando (nomes de sites)', r.dns?.ok ? `www.google.com resolvido em ${r.dns.ms} ms · DNS: ${[...new Set([].concat(...ad.map(a => a.dns)))].join(', ')}` : 'Não resolve nomes. Troque o DNS (ex.: 1.1.1.1 / 8.8.8.8) ou limpe a rede.');
+  line(r.https, 'Sites seguros (HTTPS) abrindo', r.https ? 'OK' : 'Internet chega, mas HTTPS falha: verifique data/hora, proxy, antivírus ou firewall.');
+  if (r.proxy) line(false, 'Proxy configurado', r.proxy + ' — se não for intencional, use o reset de rede.');
+  if (r.wifi && r.wifi.signalPct < 50) line(false, 'Sinal de Wi-Fi fraco', `${r.wifi.signalPct}% — aproxime do roteador ou use cabo.`);
+  const firstFail = L.find(x => !x.ok);
+  const WHY = {'Placa de rede conectada':'O problema está na placa de rede, no cabo ou no Wi-Fi do computador.', 'Endereço IP recebido do roteador':'O computador não recebe IP: roteador ou configuração de rede.', 'Roteador responde':'O computador não fala com o roteador: cabo, Wi-Fi ou roteador.', 'Internet responde':'O roteador funciona, mas a internet não chega: problema no provedor ou no modem.', 'DNS funcionando (nomes de sites)':'A internet funciona, mas os nomes não resolvem: problema de DNS.', 'Sites seguros (HTTPS) abrindo':'Navegação segura bloqueada: data/hora, proxy ou antivírus.'};
+  const concl = !firstFail ? ['ok', 'Conexão funcionando em todas as camadas.'] : WHY[firstFail.title] ? ['bad', WHY[firstFail.title]] : ['warn', 'Conexão funcionando, com pontos de atenção.'];
+  $('#n-test-out').innerHTML = `<div class="notice" style="background:var(--${concl[0]}-soft);color:var(--${concl[0]})"><b>${esc(concl[1])}</b></div>` +
+    L.map(x => `<div class="res-line"><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? '✓' : '✗'}</span><div style="flex:1"><b>${esc(x.title)}</b><br><span class="muted small">${esc(x.detail)}</span></div></div>`).join('');
+});
+
+/* =================== FERRAMENTAS =================== */
+const REPAIR = [
+  ['sfc','Verificar arquivos do Windows (SFC)','Procura e repara arquivos de sistema corrompidos.'],
+  ['dism','Reparar imagem do Windows (DISM)','Baixa e repõe componentes danificados. Rode antes do SFC se ele falhar.'],
+  ['chkdsk','Verificar o disco C: (CHKDSK)','Verificação online do sistema de arquivos, sem reiniciar.'],
+  ['mdsched','Teste de memória RAM','Agenda o Diagnóstico de Memória do Windows (reinicia o PC). O resultado aparece no próximo laudo.'],
+  ['winsxs','Limpar componentes antigos (WinSxS)','Remove versões antigas de atualizações e libera espaço.'],
+  ['cleanmgr','Limpeza de Disco do Windows','Ferramenta nativa, inclui arquivos de atualização e Windows.old.'],
+  ['battery','Relatório de bateria','Gera o relatório completo do Windows e salva na pasta Laudos.'],
+  ['defquick','Antivírus: verificação rápida','Atualiza o Windows Defender e faz a verificação rápida.'],
+  ['deffull','Antivírus: verificação completa','Verifica todos os arquivos. Demora bastante.'],
+  ['defoffline','Antivírus: verificação offline','Reinicia o PC e verifica antes do Windows carregar (para vírus teimosos).'],
+];
+const THIRD = [
+  ['adwcleaner','Malwarebytes AdwCleaner','Remove adware, PUPs e sequestradores com a base da Malwarebytes.'],
+  ['autoruns','Autoruns (Sysinternals)','Tudo que inicia com o Windows: serviços, drivers, tarefas, extensões.'],
+  ['procexp','Process Explorer (Sysinternals)','Gerenciador de tarefas avançado, com verificação no VirusTotal.'],
+  ['tcpview','TCPView (Sysinternals)','Conexões de rede abertas por cada programa.'],
+  ['bluescreenview','BlueScreenView (NirSoft)','Detalhes das telas azuis e drivers envolvidos.'],
+  ['cpuz','CPU-Z','Processador, placa-mãe, memória (modelo e slots).'],
+  ['lhmgui','LibreHardwareMonitor','Temperaturas, tensões e ventoinhas em tempo real.'],
+  ['windirstat','WinDirStat','O que está ocupando o disco, em mapa visual.'],
+  ['bcu','Bulk Crap Uninstaller','Desinstala vários programas de uma vez e limpa os restos.'],
+];
+const SHORT = [
+  ['devmgmt','Gerenciador de Dispositivos','Drivers e dispositivos com problema.'],
+  ['eventvwr','Visualizador de Eventos','Registros completos do Windows.'],
+  ['reliab','Monitor de Confiabilidade','Linha do tempo de falhas e instalações.'],
+  ['msinfo','Informações do Sistema','Detalhes completos do hardware.'],
+  ['taskmgr','Gerenciador de Tarefas','Processos e desempenho.'],
+  ['resmon','Monitor de Recursos','Uso de disco, rede e memória por processo.'],
+  ['startup','Aplicativos de inicialização','Desativar programas que abrem com o Windows.'],
+  ['services','Serviços','Serviços do Windows.'],
+  ['diskmgmt','Gerenciamento de Disco','Partições e unidades.'],
+  ['ncpa','Conexões de Rede','Adaptadores de rede.'],
+  ['appwiz','Programas e Recursos','Desinstalar programas.'],
+  ['msconfig','Configuração do Sistema','Boot e inicialização seletiva.'],
+  ['update','Windows Update','Verificar atualizações.'],
+  ['power','Opções de Energia','Plano de energia.'],
+  ['printers','Impressoras','Dispositivos e impressoras.'],
+  ['wsreset','Redefinir a Microsoft Store','Limpa o cache da Loja (wsreset).'],
+  ['credman','Gerenciador de Credenciais','Senhas salvas de rede, Outlook e Office.'],
+  ['quickasst','Assistência Rápida','Acesso remoto nativo do Windows.'],
+  ['olsafe','Outlook em modo seguro','Abre sem suplementos, para achar o que trava.'],
+  ['olnav','Outlook: redefinir painel','Corrige o Outlook que fecha ao abrir (/resetnavpane).'],
+  ['olprof','Outlook: escolher perfil','Criar ou trocar o perfil de e-mail.'],
+  ['slui','Ativação do Windows','Tela de ativação e troca de chave.'],
+  ['winver','Versão do Windows','Edição e build.'],
+];
+const toolBtn = ([id, t, d]) => `<button class="tool" data-tool="${id}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`;
+$('#t-repair').innerHTML = REPAIR.map(toolBtn).join('');
+$('#t-short').innerHTML = SHORT.map(toolBtn).join('');
+$('#t-third').innerHTML = THIRD.map(toolBtn).join('');
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = async () => {
+  if (b.dataset.tool === 'mdsched') toast('Escolha "Reiniciar agora e verificar" na janela que abrir.');
+  if (b.dataset.tool === 'defoffline' && !confirm('O computador vai reiniciar agora para a verificação offline (cerca de 15 minutos). Continuar?')) return;
+  if (THIRD.some(t => t[0] === b.dataset.tool)) toast('Abrindo… a primeira vez pode levar alguns segundos.');
+  try { const r = await api('/api/tool', {id: b.dataset.tool}); if (r.path) toast('Salvo em ' + r.path); }
+  catch (e) { toast('Falha: ' + e.message); }
+});
+
+/* =================== REPAROS =================== */
+$('#f-notif').onclick = e => {
+  if (!confirm('Os navegadores abertos (Chrome, Edge, Firefox…) serão fechados. Continuar?')) return;
+  busy(e.target, 'Removendo…', async () => {
+    const r = await api('/api/notif/clean', {block: $('#f-nblock').checked});
+    const total = r.reduce((n, x) => n + (x.sites || []).length, 0);
+    $('#f-notif-out').innerHTML = `<div class="notice" style="background:var(--ok-soft);color:var(--ok)"><b>${total ? plural(total, 'permissão removida', 'permissões removidas') : 'Nenhum site tinha permissão de notificação'}.</b></div>` +
+      (r.length ? r.map(x => `<div class="res-line"><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? '✓' : '✗'}</span><div style="flex:1"><b>${esc(x.profile)}</b><br><span class="muted small">${esc(x.output)}${(x.sites || []).length ? ': ' + esc(x.sites.join(', ')) : ''}</span></div></div>`).join('') : '<p class="muted">Nenhum perfil de navegador encontrado.</p>');
+  });
+};
+
+const ADW_CAT = {policy:'Políticas de navegador', extension:'Extensões', notif:'Notificações de sites', startup:'Inicialização', task:'Tarefas agendadas', shortcut:'Atalhos alterados', proxy:'Proxy', hosts:'Arquivo hosts', wmi:'Gatilhos WMI', defender:'Antivírus', program:'Programas', folder:'Pastas de adware'};
+$('#a-scan').onclick = e => busy(e.target, 'Analisando…', async () => {
+  const r = await api('/api/adw/scan');
+  const items = r.items || [];
+  if (!items.length) { $('#a-out').innerHTML = '<div class="notice" style="background:var(--ok-soft);color:var(--ok)"><b>Nada suspeito encontrado.</b></div>'; return; }
+  const groups = {};
+  items.forEach(it => (groups[it.cat] = groups[it.cat] || []).push(it));
+  const sel = items.filter(i => i.sel).length;
+  $('#a-out').innerHTML =
+    (r.domain ? '<div class="notice">Este computador está num domínio de empresa: políticas, proxy e extensões podem ser da TI e não foram pré-selecionados.</div>' : '') +
+    `<div class="notice" style="background:var(--${sel ? 'bad' : 'warn'}-soft);color:var(--${sel ? 'bad' : 'warn'})"><b>${plural(items.length, 'item encontrado', 'itens encontrados')}, ${sel} pré-selecionado${sel === 1 ? '' : 's'}.</b> Os itens sem marcação são possíveis programas indesejados: confira com o cliente.</div>` +
+    Object.keys(ADW_CAT).filter(c => groups[c]).map(c => `<h3 style="margin:14px 0 4px">${ADW_CAT[c]}</h3>` + groups[c].map(it =>
+      `<label class="check res-line"><input type="checkbox" class="a-item" value="${esc(it.id)}"${it.sel ? ' checked' : ''}><span style="flex:1"><b>${esc(it.name)}</b><br><span class="muted small" style="word-break:break-all">${esc(it.detail)}</span></span></label>`).join('')).join('') +
+    `<label class="check" style="margin-top:12px"><input type="checkbox" id="a-restore" checked><span>Criar ponto de restauração antes</span></label>
+     <div class="row" style="margin-top:10px"><button class="btn danger" id="a-clean">Limpar selecionados</button></div><div id="a-res" style="margin-top:14px"></div>`;
+  $('#a-clean').onclick = ev => {
+    const ids = [...document.querySelectorAll('.a-item:checked')].map(x => x.value);
+    if (!ids.length) return toast('Nada selecionado.');
+    if (!confirm(`Limpar ${plural(ids.length, 'item', 'itens')}? Os navegadores abertos serão fechados e alguns desinstaladores podem abrir uma janela.`)) return;
+    busy(ev.target, 'Limpando…', async () => {
+      const c = await api('/api/adw/clean', {ids, restore: $('#a-restore').checked});
+      const fails = c.results.filter(x => !x.ok).length;
+      $('#a-res').innerHTML = `<div class="notice" style="background:var(--${fails ? 'warn' : 'ok'}-soft);color:var(--${fails ? 'warn' : 'ok'})"><b>Limpeza concluída${fails ? ` com ${plural(fails, 'falha')}` : ''}.</b> Reinicie o computador. Quarentena: ${esc(c.quarantine)} · Relatório: ${esc(c.log)}</div>` + stepsHTML(c.results) +
+        `<div class="row" style="margin-top:12px"><button class="btn danger" onclick="reboot()">Reiniciar agora</button></div>`;
+      document.querySelectorAll('.a-item').forEach(x => x.disabled = true);
+      ev.target.style.display = 'none';
+    });
+  };
+});
+
+const FIXES = [
+  ['spooler','Destravar impressão','Para o Spooler, esvazia a fila travada e inicia de novo.'],
+  ['winupdate','Consertar o Windows Update','Para os serviços e recria o cache de atualizações e o catroot2.'],
+  ['time','Acertar data e hora','Sincroniza com o NTP.br. Hora errada quebra HTTPS e login.'],
+  ['explorer','Reiniciar Explorer e ícones','Reinicia a área de trabalho e apaga o cache de ícones e miniaturas.'],
+  ['audio','Consertar o áudio','Reinicia os serviços de áudio do Windows.'],
+  ['search','Consertar a pesquisa e o menu Iniciar','Reinicia a Pesquisa do Windows e o menu Iniciar.'],
+  ['dns','Limpar DNS','Limpa e registra o DNS de novo.'],
+  ['teams','Consertar o Teams','Fecha o Teams e apaga o cache (novo e clássico). Pede login de novo.'],
+  ['officeid','Login do Office travado','Apaga a conta e as credenciais guardadas do Office (pedido de senha em loop, "conta errada").'],
+  ['officerepair','Reparar o Office','Abre o Reparo Rápido do Office Clique-para-Executar.'],
+  ['gpupdate','Reaplicar políticas','gpupdate /force (útil em computadores de empresa).'],
+  ['restore','Criar ponto de restauração','Antes de mexer em drivers ou programas.'],
+];
+$('#f-grid').innerHTML = FIXES.map(([id, t, d]) => `<button class="tool" data-fix="${id}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('');
+document.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
+  if (b.disabled) return;
+  const name = b.querySelector('b').textContent;
+  b.disabled = true; $('#f-out').innerHTML = `<p class="muted"><span class="spinner"></span> ${esc(name)}…</p>`;
+  try { const r = await api('/api/fix', {id: b.dataset.fix}); $('#f-out').innerHTML = `<h3 style="margin-bottom:4px">${esc(name)}</h3>` + stepsHTML(r); }
+  catch (e) { $('#f-out').innerHTML = ''; toast('Falha: ' + e.message); }
+  finally { b.disabled = false; }
+});
+
+/* =================== SISTEMA =================== */
+function copyBtn(text) { return `<button class="btn sm ghost" onclick="navigator.clipboard.writeText(this.dataset.v).then(() => toast('Copiado.'))" data-v="${esc(text)}">copiar</button>`; }
+function programsTable(list) {
+  return `<table><thead><tr><th>Programa</th><th>Versão</th><th>Fabricante</th><th>Instalado</th><th class="num">Tamanho</th></tr></thead><tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td class="small">${esc(p.version)}</td><td class="small">${esc(p.publisher)}</td><td class="small">${fmtDate(p.date)}</td><td class="num small">${p.sizeMB != null ? fmtBytes(p.sizeMB * 1048576) : ''}</td></tr>`).join('')}</tbody></table>`;
+}
+const SYS = {
+  license: r => {
+    const row = (k, v, c) => v ? `<tr><td class="muted" style="width:160px">${k}</td><td><b>${esc(v)}</b> ${c ? copyBtn(v) : ''}</td></tr>` : '';
+    return `<div class="notice" style="background:var(--${r.activated ? 'ok' : 'bad'}-soft);color:var(--${r.activated ? 'ok' : 'bad'})"><b>${esc(r.os)}: ${esc(r.status || 'desconhecido')}.</b></div><table><tbody>` +
+      row('Versão', r.version) + row('Instalado em', fmtDate(r.installDate)) + row('Canal', r.channel || r.description) +
+      row('Chave instalada', r.installedKey, true) + row('Final da chave', r.partialKey) + row('Chave OEM (BIOS)', r.oemKey, true) + row('Tipo da chave OEM', r.oemKeyDesc) +
+      (r.office || []).map(o => row('Office', `${o.name} · final ${o.partialKey} · ${o.activated ? 'ativado' : 'NÃO ativado'}`)).join('') +
+      `</tbody></table><p class="muted small">Se a chave instalada for genérica (licença digital), a ativação está vinculada ao hardware ou à conta Microsoft.</p>`;
+  },
+  bitlocker: r => {
+    if (!r.available) return '<p class="muted">BitLocker não disponível nesta edição do Windows ou sem permissão de administrador.</p>';
+    const CONV = ['Não criptografado', 'Criptografado', 'Criptografando…', 'Descriptografando…', 'Criptografia pausada', 'Descriptografia pausada'];
+    return r.volumes.map(v => `<div class="res-line"><span class="pill ${v.protection === 1 ? 'warn' : v.conversion === 0 ? 'ok' : 'mix'}">${esc(v.drive || '?')}</span><div style="flex:1"><b>${CONV[v.conversion] || '—'}${v.conversion > 1 ? ` (${v.percent}%)` : ''}, proteção ${v.protection === 1 ? 'LIGADA' : v.protection === 2 ? 'bloqueada' : 'desligada'}</b>` +
+      (v.keys.length ? v.keys.map(k => `<br><span class="small">Chave de recuperação: <code>${esc(k.password)}</code> ${copyBtn(k.password)} <span class="muted">ID ${esc(k.id)}</span></span>`).join('') : '<br><span class="muted small">Sem chave de recuperação numérica.</span>') + `</div></div>`).join('') +
+      '<p class="muted small" style="margin-top:8px">Com a proteção ligada, trocar placa-mãe, atualizar a BIOS ou mexer no TPM pede esta chave.</p>';
+  },
+  wifi: r => (r.profiles || []).length ? `<table><thead><tr><th>Rede</th><th>Segurança</th><th>Senha</th></tr></thead><tbody>${r.profiles.map(p => `<tr><td><b>${esc(p.name)}</b>${p.name === r.current ? ' <span class="pill ok">conectado</span>' : ''}</td><td class="small">${esc(p.auth)}</td><td>${p.password ? `<code>${esc(p.password)}</code> ${copyBtn(p.password)}` : '<span class="muted small">sem senha / empresarial</span>'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nenhuma rede Wi-Fi salva.</p>',
+  bsod: r => r.length ? r.map(b => `<div class="res-line"><span class="pill bad">${esc(b.code || '?')}</span><div style="flex:1"><b>${esc(b.name || 'Código desconhecido')}</b> <span class="muted small">${esc(b.date)} · ${esc(b.file)}</span>${b.driver ? `<br>Driver provável: <b>${esc(b.driver)}</b>` : ''}${b.hint ? `<br><span class="muted small">${esc(b.hint)}</span>` : ''}</div></div>`).join('') : '<div class="notice" style="background:var(--ok-soft);color:var(--ok)"><b>Nenhum minidump: não houve tela azul registrada.</b></div>',
+  programs: r => {
+    const list = r.programs || [];
+    setTimeout(() => { const f = $('#s-pfilter'); if (f) f.oninput = () => { const q = f.value.toLowerCase(); $('#s-ptable').innerHTML = programsTable(list.filter(p => (p.name + ' ' + p.publisher).toLowerCase().includes(q))); }; });
+    return `<input id="s-pfilter" placeholder="Filtrar ${list.length} programas…" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px"><div id="s-ptable">${programsTable(list)}</div>`;
+  },
+};
+document.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => busy(b, 'Lendo…', async () => {
+  const part = b.dataset.sys;
+  $('#s-' + part).innerHTML = SYS[part](await api('/api/sysinfo', {part}));
+}));
+$('#dr-backup').onclick = e => busy(e.target, 'Salvando drivers…', async () => { $('#s-drivers').innerHTML = stepsHTML(await api('/api/drivers/backup')); });
+$('#dr-list').onclick = e => busy(e.target, 'Procurando…', async () => {
+  const l = await api('/api/drivers/list');
+  $('#s-drivers').innerHTML = l.length ? l.map(b => `<div class="res-line"><span style="flex:1"><b>${esc(b.name)}</b> <span class="muted small">${b.drivers} drivers</span></span><button class="btn sm" data-drv="${esc(b.name)}">Instalar</button></div>`).join('') : '<p class="muted">Nenhum backup na pasta Laudos.</p>';
+  document.querySelectorAll('[data-drv]').forEach(x => x.onclick = () => {
+    if (!confirm('Instalar os drivers de ' + x.dataset.drv + '? Só os que servem para este hardware serão usados.')) return;
+    busy(x, 'Instalando…', async () => { $('#s-drivers').innerHTML = stepsHTML(await api('/api/drivers/restore', {name: x.dataset.drv})); });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# binários e pacotes de terceiros (não versionar)
+bundle/*
+!bundle/README.md
+*.exe
+dist/
+
+# build do Go e temporários
+*.test
+*.out
+.DS_Store
+Thumbs.db
+
+# segredos
+.env
+.env.*
+*.pem
+*.key
