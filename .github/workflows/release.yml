@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Baixar componentes redistribuíveis
+        run: ./scripts/fetch-bundle.sh
+      - name: Compilar
+        run: ./build.sh
+      - name: Nomear o executável
+        id: name
+        run: |
+          VER="${GITHUB_REF_NAME}"
+          [ "${GITHUB_REF_TYPE}" = "tag" ] || VER="dev-${GITHUB_SHA::7}"
+          mv dist/DiagnosticoPC.exe "dist/DiagnosticoPC-${VER}-windows-x64.exe"
+          echo "file=dist/DiagnosticoPC-${VER}-windows-x64.exe" >> "$GITHUB_OUTPUT"
+      - name: Publicar release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.name.outputs.file }}
+          generate_release_notes: true
+      - name: Guardar artefato (execução manual)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiagnosticoPC
+          path: ${{ steps.name.outputs.file }}
