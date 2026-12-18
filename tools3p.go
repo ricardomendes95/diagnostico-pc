@@ -12,7 +12,8 @@ import (
 	"sync"
 )
 
-// Ferramentas de terceiros embutidas no executável. São extraídas para a pasta temporária
+// Ferramentas de terceiros com licença que permite redistribuição, embutidas no executável (as
+// demais são baixadas sob demanda, ver download.go). São extraídas para a pasta temporária
 // de trabalho na primeira vez que forem abertas e somem quando o programa fecha.
 
 //go:embed bundle/tools
@@ -25,14 +26,8 @@ type thirdTool struct {
 }
 
 var thirdTools = map[string]thirdTool{
-	"adwcleaner":     {file: "adwcleaner.exe"},
-	"autoruns":       {file: "autoruns.exe", args: "-accepteula"},
-	"procexp":        {file: "procexp.exe", args: "-accepteula"},
-	"tcpview":        {file: "tcpview.exe", args: "-accepteula"},
 	"bluescreenview": {file: "bluescreenview.zip", exe: "BlueScreenView.exe"},
-	"cpuz":           {file: "cpuz.zip", exe: "cpuz_x64.exe"},
-	"windirstat":     {file: "windirstat.zip", exe: "WinDirStat.exe"},
-	"bcu":            {file: "bcu.zip", exe: "BCUninstaller.exe"},
+	"windirstat":     {file: "windirstat.zip", exe: "x64/WinDirStat.exe"},
 	"lhmgui":         {file: "lhm-gui.zip", exe: "LibreHardwareMonitor.exe"},
 }
 
@@ -110,6 +105,20 @@ func writeZipFile(f *zip.File, dst string) error {
 }
 
 func runThirdTool(id string) (any, error) {
+	if rt, ok := remoteTools[id]; ok {
+		if rt.page != "" {
+			return map[string]string{"page": rt.page, "name": rt.name}, startVisible(`"` + rt.page + `"`)
+		}
+		exe, err := fetchRemote(id, rt)
+		if err != nil {
+			return nil, err
+		}
+		line := `"` + exe + `"`
+		if rt.args != "" {
+			line += " " + rt.args
+		}
+		return map[string]bool{"ok": true}, startVisible(line)
+	}
 	exe, err := extractTool(id)
 	if err != nil {
 		return nil, err

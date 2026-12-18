@@ -348,9 +348,9 @@ body.report .report-head{display:block}
       <div class="grid g3" id="t-repair"></div>
     </div>
     <div class="card">
-      <div class="eyebrow">Embutidas</div>
+      <div class="eyebrow">Utilitários</div>
       <h2>Ferramentas de terceiros</h2>
-      <p class="muted">Vão dentro do DiagnosticoPC; abrem sem instalar nada.</p>
+      <p class="muted">Abrem sem instalar nada. Algumas vão dentro do programa; as de licença proprietária são baixadas do site oficial na primeira vez e ficam guardadas.</p>
       <div class="grid g3" id="t-third"></div>
     </div>
     <div class="card">
@@ -372,7 +372,8 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
   return j;
 }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3500); }
+function toast(msg, sticky) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); if (!sticky) t._h = setTimeout(() => t.classList.remove('on'), 3500); }
+function toastOff() { clearTimeout($('#toast')._h); $('#toast').classList.remove('on'); }
 const fmtBytes = b => { if (!b) return '0 B'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return b.toFixed(i ? 1 : 0).replace('.', ',') + ' ' + u[i]; };
 const fmtGB = g => g == null ? '—' : (g >= 1000 ? (g/1024).toFixed(g >= 10240 ? 0 : 1).replace('.', ',') + ' TB' : Math.round(g) + ' GB');
 const fmtDate = d => d ? d.split('-').reverse().join('/') : '—';
@@ -659,14 +660,15 @@ function sensorStatus(sn) {
   const l = INFO.lhm || {};
   const btn = (id, label) => `<button class="btn sm" onclick="installPrereq('${id}')">${label}</button>`;
   if (!l.path) return {ok:false, html:'Não foi possível preparar o <b>LibreHardwareMonitor</b> na pasta temporária do Windows.'};
-  if (!l.dotnetOk) return {ok:false, html:`Falta o <b>.NET Framework 4.8</b> neste Windows (é o que o LibreHardwareMonitor usa). ${btn('dotnet', 'Instalar .NET 4.8')} Baixa da Microsoft (precisa de internet); depois de instalar, reinicie o computador.`};
-  if (!l.pawnio) return {ok:false, html:`Falta o driver <b>PawnIO</b>, que libera a leitura do processador e da placa-mãe. ${btn('pawnio', 'Instalar driver PawnIO')} Depois, clique em Verificar de novo.`};
+  if (!l.dotnetOk) return {ok:false, html:`Falta o <b>.NET Framework 4.8</b> neste Windows (é o que o LibreHardwareMonitor usa). ${btn('dotnet', 'Instalar .NET 4.8')} Baixa da Microsoft (precisa de internet, cerca de 120 MB); depois de instalar, reinicie o computador.`};
+  if (!l.pawnio) return {ok:false, html:`Falta o driver <b>PawnIO</b>, que libera a leitura do processador e da placa-mãe. ${btn('pawnio', 'Instalar driver PawnIO')} Baixa da fonte oficial (precisa de internet). Depois, clique em Verificar de novo.`};
   if (!INFO.admin) return {ok:false, html:'O programa está sem administrador; o driver de sensores só funciona como administrador.'};
   if (sn && sn.lhmError && sn.lhmError !== 'ausente') return {ok:false, html:'O LibreHardwareMonitor não conseguiu ler os sensores: ' + esc(sn.lhmError)};
   return {ok:true, html:'Sensores: <b>LibreHardwareMonitor</b> pronto — temperatura real, consumo e tensões da fonte entram no laudo e no teste.'};
 }
 async function installPrereq(id) {
-  try { await api('/api/prereq', {id}); toast(id === 'dotnet' ? 'Baixando e instalando o .NET 4.8 na janela que abriu… reinicie o computador quando terminar.' : 'Siga a instalação do PawnIO na janela que abriu.'); }
+  toast('Baixando ' + (id === 'dotnet' ? 'o .NET 4.8 (cerca de 120 MB)' : 'o driver PawnIO') + ' da fonte oficial… aguarde.', true);
+  try { await api('/api/prereq', {id}); toast(id === 'dotnet' ? 'Siga a instalação do .NET 4.8 na janela que abriu… reinicie o computador quando terminar.' : 'Siga a instalação do PawnIO na janela que abriu.'); }
   catch (e) { toast('Falha: ' + e.message); }
 }
 async function refreshInfo() {
@@ -1303,16 +1305,18 @@ const REPAIR = [
   ['deffull','Antivírus: verificação completa','Verifica todos os arquivos. Demora bastante.'],
   ['defoffline','Antivírus: verificação offline','Reinicia o PC e verifica antes do Windows carregar (para vírus teimosos).'],
 ];
+// Baixadas da fonte oficial na primeira vez (não vão dentro do executável por causa da licença).
+const REMOTE = ['adwcleaner','autoruns','procexp','tcpview','bcu'];
 const THIRD = [
-  ['adwcleaner','Malwarebytes AdwCleaner','Remove adware, PUPs e sequestradores com a base da Malwarebytes.'],
-  ['autoruns','Autoruns (Sysinternals)','Tudo que inicia com o Windows: serviços, drivers, tarefas, extensões.'],
-  ['procexp','Process Explorer (Sysinternals)','Gerenciador de tarefas avançado, com verificação no VirusTotal.'],
-  ['tcpview','TCPView (Sysinternals)','Conexões de rede abertas por cada programa.'],
+  ['adwcleaner','Malwarebytes AdwCleaner','Remove adware, PUPs e sequestradores com a base da Malwarebytes. Baixa na primeira vez.'],
+  ['autoruns','Autoruns (Sysinternals)','Tudo que inicia com o Windows: serviços, drivers, tarefas, extensões. Baixa na primeira vez.'],
+  ['procexp','Process Explorer (Sysinternals)','Gerenciador de tarefas avançado, com verificação no VirusTotal. Baixa na primeira vez.'],
+  ['tcpview','TCPView (Sysinternals)','Conexões de rede abertas por cada programa. Baixa na primeira vez.'],
   ['bluescreenview','BlueScreenView (NirSoft)','Detalhes das telas azuis e drivers envolvidos.'],
-  ['cpuz','CPU-Z','Processador, placa-mãe, memória (modelo e slots).'],
+  ['cpuz','CPU-Z','Processador, placa-mãe, memória (modelo e slots). Abre a página oficial para baixar.'],
   ['lhmgui','LibreHardwareMonitor','Temperaturas, tensões e ventoinhas em tempo real.'],
   ['windirstat','WinDirStat','O que está ocupando o disco, em mapa visual.'],
-  ['bcu','Bulk Crap Uninstaller','Desinstala vários programas de uma vez e limpa os restos.'],
+  ['bcu','Bulk Crap Uninstaller','Desinstala vários programas de uma vez e limpa os restos. Baixa na primeira vez.'],
 ];
 const SHORT = [
   ['devmgmt','Gerenciador de Dispositivos','Drivers e dispositivos com problema.'],
@@ -1346,9 +1350,12 @@ $('#t-third').innerHTML = THIRD.map(toolBtn).join('');
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = async () => {
   if (b.dataset.tool === 'mdsched') toast('Escolha "Reiniciar agora e verificar" na janela que abrir.');
   if (b.dataset.tool === 'defoffline' && !confirm('O computador vai reiniciar agora para a verificação offline (cerca de 15 minutos). Continuar?')) return;
-  if (THIRD.some(t => t[0] === b.dataset.tool)) toast('Abrindo… a primeira vez pode levar alguns segundos.');
-  try { const r = await api('/api/tool', {id: b.dataset.tool}); if (r.path) toast('Salvo em ' + r.path); }
-  catch (e) { toast('Falha: ' + e.message); }
+  const id = b.dataset.tool, third = THIRD.find(t => t[0] === id);
+  if (REMOTE.includes(id)) toast('Baixando ' + third[1] + ' da fonte oficial… pode levar alguns minutos na primeira vez (fica guardado para as próximas).', true);
+  else if (id === 'cpuz') toast('Abrindo a página oficial do CPU-Z para baixar.');
+  else if (third) toast('Abrindo… a primeira vez pode levar alguns segundos.');
+  try { const r = await api('/api/tool', {id}); if (REMOTE.includes(id)) toastOff(); if (r.path) toast('Salvo em ' + r.path); }
+  catch (e) { toastOff(); toast('Falha: ' + e.message); }
 });
 
 /* =================== REPAROS =================== */

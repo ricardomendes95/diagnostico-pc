@@ -124,7 +124,9 @@ func runTool(id string) (any, error) {
 		}
 		return map[string]string{"path": p}, startVisible(`"` + p + `"`)
 	}
-	if _, ok := thirdTools[id]; ok {
+	_, embedded := thirdTools[id]
+	_, remote := remoteTools[id]
+	if embedded || remote {
 		return runThirdTool(id)
 	}
 	line, ok := tools[id]

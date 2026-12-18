@@ -15,18 +15,11 @@ import (
 // Sensores via biblioteca do LibreHardwareMonitor (LibreHardwareMonitorLib.dll), embutida no executável.
 // As DLLs são extraídas para a pasta temporária de trabalho na primeira leitura de sensores e
 // carregadas direto pelos scripts PowerShell; a janela do LibreHardwareMonitor não é aberta.
-// O instalador do driver PawnIO também vai embutido. O .NET Framework 4.8 já vem no Windows 10 1903+
-// e no Windows 11; nas versões antigas ele é instalado a partir de "Requisitos\" (se existir) ou
-// baixado da Microsoft.
+// O instalador do driver PawnIO e o .NET Framework 4.8 (que já vem no Windows 10 1903+ e no
+// Windows 11) não são embutidos: são baixados das fontes oficiais quando o usuário pede (download.go).
 
 //go:embed bundle/lhm/*.dll
 var lhmFS embed.FS
-
-//go:embed bundle/PawnIO_setup.exe
-var pawnioSetup []byte
-
-//go:embed bundle/ndp48-x86-x64-allos-enu.exe
-var dotnetSetup []byte
 
 var (
 	lhmOnce sync.Once
@@ -76,11 +69,6 @@ func pawnIOInstalled() bool {
 	return err == nil
 }
 
-const (
-	netInstaller    = "ndp48-x86-x64-allos-enu.exe"
-	pawnioInstaller = "PawnIO_setup.exe"
-)
-
 func lhmStatus() map[string]any {
 	rel := dotnetRelease()
 	return map[string]any{
@@ -88,27 +76,20 @@ func lhmStatus() map[string]any {
 		"dotnetRelease":   rel,
 		"dotnetOk":        rel >= 461808, // .NET Framework 4.7.2 ou mais novo
 		"pawnio":          pawnIOInstalled(),
-		"netInstaller":    true, // embutido
-		"pawnioInstaller": true, // embutido
+		"netInstaller":    false, // baixado sob demanda
+		"pawnioInstaller": false, // baixado sob demanda
 	}
 }
 
-// installPrereq extrai o instalador embutido e abre numa janela visível.
+// installPrereq baixa o instalador (com cache) e abre numa janela visível.
 func installPrereq(id string) error {
-	var name string
-	var data []byte
-	args := ""
-	switch id {
-	case "dotnet":
-		name, data, args = netInstaller, dotnetSetup, " /passive /norestart"
-	case "pawnio":
-		name, data = pawnioInstaller, pawnioSetup
-	default:
+	t, ok := remotePrereqs[id]
+	if !ok {
 		return fmt.Errorf("requisito desconhecido")
 	}
-	p := filepath.Join(ensureWorkDir(), name)
-	if err := os.WriteFile(p, data, 0o755); err != nil {
+	p, err := fetchRemote("prereq-"+id, t)
+	if err != nil {
 		return err
 	}
-	return startVisible(`"` + p + `"` + args)
+	return startVisible(`"` + p + `"` + t.args)
 }

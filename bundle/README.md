@@ -1,28 +1,10 @@
 # bundle/
 
-Ferramentas de terceiros usadas pelo diagnóstico. Os binários não ficam versionados (tamanho e licença), então baixe cada um no site oficial e coloque na pasta indicada.
+Componentes de terceiros embutidos no executável. Os binários não ficam versionados: rode `scripts/fetch-bundle.sh`, que baixa cada um da fonte oficial e confere o SHA-256.
 
-## Instaladores e runtimes (raiz de `bundle/`)
+- `bundle/lhm/`: DLLs do LibreHardwareMonitorLib (MPL-2.0)
+- `bundle/tools/lhm-gui.zip`: LibreHardwareMonitor (MPL-2.0)
+- `bundle/tools/windirstat.zip`: WinDirStat (GPL)
+- `bundle/tools/bluescreenview.zip`: BlueScreenView (NirSoft, freeware redistribuível sem modificação)
 
-- `PawnIO_setup.exe`: driver PawnIO usado pelos sensores de hardware. Baixar do projeto PawnIO.
-- `ndp48-x86-x64-allos-enu.exe`: Microsoft .NET Framework 4.8 (instalador offline). Baixar do site da Microsoft.
-
-## `bundle/lhm/`
-
-Bibliotecas do LibreHardwareMonitorLib (DLLs como `LibreHardwareMonitorLib.dll`, `HidSharp.dll`, `RAMSPDToolkit-NDD.dll` e dependências do .NET). Baixar a release do LibreHardwareMonitor e copiar as DLLs.
-
-## `bundle/tools/`
-
-Utilitários portáteis:
-
-- `adwcleaner.exe`: AdwCleaner (Malwarebytes)
-- `autoruns.exe`: Autoruns (Sysinternals)
-- `procexp.exe`: Process Explorer (Sysinternals)
-- `tcpview.exe`: TCPView (Sysinternals)
-- `bcu.zip`: Bulk Crap Uninstaller
-- `bluescreenview.zip`: BlueScreenView (NirSoft)
-- `cpuz.zip`: CPU-Z
-- `lhm-gui.zip`: LibreHardwareMonitor (versão GUI)
-- `windirstat.zip`: WinDirStat
-
-Baixe sempre pelo site oficial de cada projeto e confira a assinatura/hash antes de usar.
+Ferramentas sem permissão de redistribuição (Sysinternals, CPU-Z, AdwCleaner), além de Bulk Crap Uninstaller, .NET Framework 4.8 e PawnIO, não entram no executável: o programa baixa das fontes oficiais quando o usuário pede. Detalhes em `THIRD_PARTY_NOTICES.md`.
